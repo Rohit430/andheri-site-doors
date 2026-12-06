@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-01" />
+  <meta name="app-build" content="2026-12-07-03" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -881,6 +881,7 @@
     const CACHE_STATE_KEY = 'andheri_doors_cache_v1';
     const BACKUP_RING_KEY = 'andheri_doors_backups_v1';
     let hasUnsyncedChanges = false;
+    let _pendingLocalWrite = false;
     let _hydratedFromCache = false;
     let _serverBackupsMeta = null;
 
@@ -1045,7 +1046,7 @@
 
     async function pullFromGoogleSheet(silent) {
       if (!SHEET_WEB_APP_URL) return false;
-      setSyncStatus('syncing');
+      if (_pendingLocalWrite) setSyncStatus('syncing');
 
       let data = null;
       try {
@@ -1100,8 +1101,8 @@
           return true;
         }
 
-        if (silent && (hasUnsyncedChanges || isAndheriBusyEditing())) {
-          setSyncStatus('synced');
+        if (silent && (_pendingLocalWrite || isAndheriBusyEditing())) {
+          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
           return true;
         }
 
@@ -1109,24 +1110,25 @@
         recordTwoStageBackup(normalizedIncoming);
 
         if (silent && _lastAndheriSnap && nextSnap === _lastAndheriSnap) {
-          setSyncStatus('synced');
+          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
           return true;
         }
 
         _lastAndheriSnap = nextSnap;
         state = normalizedIncoming;
-        setSyncStatus('synced');
+        setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
         refreshAll();
         if (!silent) showToast('Loaded data from Google Sheets');
         return true;
       }
 
-      setSyncStatus('error');
+      setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
       return false;
     }
 
     async function pushToGoogleSheet(silent) {
       if (!SHEET_WEB_APP_URL) return false;
+      _pendingLocalWrite = true;
       setSyncStatus('syncing');
       recordTwoStageBackup(state);
       const bodyStr = JSON.stringify({ state: state });
@@ -1142,6 +1144,7 @@
         if (text && !text.trim().startsWith('<')) {
           const data = JSON.parse(text);
           if (data.status === 'ok') {
+            _pendingLocalWrite = false;
             _lastAndheriSnap = JSON.stringify(state);
             saveStateCacheOnly(state);
             setSyncStatus('synced');
@@ -1160,6 +1163,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
         });
+        _pendingLocalWrite = false;
         _lastAndheriSnap = JSON.stringify(state);
         saveStateCacheOnly(state);
         setSyncStatus('synced');
@@ -1488,6 +1492,7 @@
     }
 
     function saveState() {
+      _pendingLocalWrite = true;
       setSyncStatus('syncing');
       saveStateCacheOnly(state);
       clearTimeout(syncDebounceTimer);
@@ -4347,7 +4352,7 @@
     // =========================================================================
     // PWA INSTALLABILITY, AUTO-UPDATE & LIVE SHEETS REFRESH
     // =========================================================================
-    const APP_BUILD = '2026-12-05-01';
+    const APP_BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
     let _lastAndheriSnap = '';
     let _deferredInstallPrompt = null;
     let _swReg = null;
@@ -4510,7 +4515,7 @@
       pullFromGoogleSheet(true);
       setTimeout(checkAndheriAppUpdate, 2500);
       setInterval(function() {
-        if (document.visibilityState === 'visible' && !hasUnsyncedChanges) {
+        if (document.visibilityState === 'visible' && !_pendingLocalWrite) {
           pullFromGoogleSheet(true);
         }
         if (_updatePendingReload) {
