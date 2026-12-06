@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-03" />
+  <meta name="app-build" content="2026-12-07-04" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -269,9 +269,9 @@
       <!-- TAB 2: ALL 22 FLOORS (3D TOWER + FLOOR CARDS GRID)               -->
       <!-- ================================================================ -->
       <section id="tab-floors" class="tab-section hidden space-y-3 md:space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5 items-stretch md:h-[calc(100vh-110px)]">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5 items-stretch lg:h-[calc(100vh-110px)]">
           <!-- Left: 3D Tower -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs relative overflow-hidden h-[46vh] min-h-[330px] md:h-full">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs relative overflow-hidden h-[46vh] min-h-[330px] lg:h-full">
             <div id="tower-3d-canvas-wrap"></div>
 
             <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5">
@@ -666,15 +666,15 @@
           <label class="text-[11px] font-extrabold uppercase text-slate-500 block mb-1.5">2. Which Doors in Selected Rooms?</label>
           <div class="grid grid-cols-2 gap-1.5 mb-2">
             <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-extrabold text-slate-800">
-              <input type="checkbox" id="bulk-type-main" checked onchange="renderBulkSpecificDoors()" class="w-4 h-4 rounded text-indigo-600">
+              <input type="checkbox" id="bulk-type-main" checked onchange="bulkCustomDoorKeys = null; renderBulkSpecificDoors();" class="w-4 h-4 rounded text-indigo-600">
               <span>🚪 Main Door</span>
             </label>
             <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-extrabold text-slate-800">
-              <input type="checkbox" id="bulk-type-bedroom" checked onchange="renderBulkSpecificDoors()" class="w-4 h-4 rounded text-indigo-600">
+              <input type="checkbox" id="bulk-type-bedroom" checked onchange="bulkCustomDoorKeys = null; renderBulkSpecificDoors();" class="w-4 h-4 rounded text-indigo-600">
               <span>🛏️ Bedroom Doors</span>
             </label>
             <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-extrabold text-slate-800 col-span-2">
-              <input type="checkbox" id="bulk-type-bathroom" checked onchange="renderBulkSpecificDoors()" class="w-4 h-4 rounded text-indigo-600">
+              <input type="checkbox" id="bulk-type-bathroom" checked onchange="bulkCustomDoorKeys = null; renderBulkSpecificDoors();" class="w-4 h-4 rounded text-indigo-600">
               <span>🚿 Bathroom Doors</span>
             </label>
           </div>
@@ -880,10 +880,56 @@
     const SHEET_WEB_APP_URL = window.__ANDHERI_SHEET_URL || 'https://script.google.com/macros/s/AKfycbwx2NOovGVswgqQaGL9J5Wt5ZQc2PIOk3joP-HrV43pfBQr58wLn7FmkOsHt2Htcq4v3A/exec';
     const CACHE_STATE_KEY = 'andheri_doors_cache_v1';
     const BACKUP_RING_KEY = 'andheri_doors_backups_v1';
-    let hasUnsyncedChanges = false;
-    let _pendingLocalWrite = false;
+    const DIRTY_FLAG_KEY = 'andheri_doors_dirty_v1';
+    let _pendingLocalWrite = (function() { try { return window.localStorage.getItem(DIRTY_FLAG_KEY) === '1'; } catch (_) { return false; } })();
+    let hasUnsyncedChanges = _pendingLocalWrite;
+    let _localMutationSeq = 0;
+    let _pushInFlight = false;
+    let _pushQueued = false;
     let _hydratedFromCache = false;
     let _serverBackupsMeta = null;
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escAttrJson(val) {
+      return escapeHtml(JSON.stringify(String(val === null || val === undefined ? '' : val)));
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, radii) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, radii);
+        return;
+      }
+      const rArr = Array.isArray(radii) ? radii : [radii, radii, radii, radii];
+      const [tl, tr, br, bl] = [rArr[0] || 0, rArr[1] || 0, rArr[2] || 0, rArr[3] || 0];
+      ctx.moveTo(x + tl, y);
+      ctx.lineTo(x + w - tr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+      ctx.lineTo(x + w, y + h - br);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+      ctx.lineTo(x + bl, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+      ctx.lineTo(x, y + tl);
+      ctx.quadraticCurveTo(x, y, x + tl, y);
+      ctx.closePath();
+    }
+
+    function setDirtyFlag(dirty) {
+      _pendingLocalWrite = Boolean(dirty);
+      hasUnsyncedChanges = _pendingLocalWrite;
+      try {
+        if (dirty) window.localStorage.setItem(DIRTY_FLAG_KEY, '1');
+        else window.localStorage.removeItem(DIRTY_FLAG_KEY);
+      } catch (_) {}
+    }
 
     function getStateQuickCounts(stObj) {
       let total = 0, done = 0;
@@ -997,8 +1043,15 @@
       try {
         return JSON.parse(rawText);
       } catch (e) {
-        const fixed = rawText.replace(/"remark":"([\s\S]*?)","tags":/g, function(_, val) {
-          const cleanVal = val.replace(/\\"/g, '"').replace(/"/g, '\\"');
+        const fixed = rawText.replace(/"remark":"((?:(?!"tags":|","doors":)[\s\S])*?)","tags":/g, function(_, val) {
+          const cleanVal = val
+            .replace(/\\\\/g, '\\')
+            .replace(/\\"/g, '"')
+            .replace(/\\/g, '\\\\')
+            .replace(/\r/g, '\\r')
+            .replace(/\n/g, '\\n')
+            .replace(/\t/g, '\\t')
+            .replace(/"/g, '\\"');
           return '"remark":"' + cleanVal + '","tags":';
         });
         return JSON.parse(fixed);
@@ -1078,14 +1131,16 @@
         }
       }
 
-      if (!data) {
+      if (!data || data.status === 'error') {
         setSyncStatus('error');
         return false;
       }
 
       if (data.status === 'empty' || !data.state) {
-        setSyncStatus('synced');
-        pushToGoogleSheet(true);
+        if (!_pendingLocalWrite) {
+          setSyncStatus('synced');
+          pushToGoogleSheet(true);
+        }
         return true;
       }
 
@@ -1101,7 +1156,7 @@
           return true;
         }
 
-        if (silent && (_pendingLocalWrite || isAndheriBusyEditing())) {
+        if (silent && (_pendingLocalWrite || _pushInFlight || isAndheriBusyEditing())) {
           setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
           return true;
         }
@@ -1128,51 +1183,68 @@
 
     async function pushToGoogleSheet(silent) {
       if (!SHEET_WEB_APP_URL) return false;
-      _pendingLocalWrite = true;
+      if (_pushInFlight) { _pushQueued = true; return false; }
+      _pushInFlight = true;
+      _pushQueued = false;
+      const pushSeq = _localMutationSeq;
+      setDirtyFlag(true);
       setSyncStatus('syncing');
       recordTwoStageBackup(state);
+      const snapshotJson = JSON.stringify(state);
       const bodyStr = JSON.stringify({ state: state });
 
+      let serverRejected = false;
       try {
-        const res = await fetch(SHEET_WEB_APP_URL, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: bodyStr
-        });
-        const text = await res.text();
-        if (text && !text.trim().startsWith('<')) {
-          const data = JSON.parse(text);
-          if (data.status === 'ok') {
-            _pendingLocalWrite = false;
-            _lastAndheriSnap = JSON.stringify(state);
-            saveStateCacheOnly(state);
-            setSyncStatus('synced');
-            if (!silent) showToast('Synced to Google Sheets');
-            return true;
+        try {
+          const res = await fetch(SHEET_WEB_APP_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          const text = await res.text();
+          if (text && !text.trim().startsWith('<')) {
+            const data = JSON.parse(text);
+            if (data.status === 'ok') {
+              if (_localMutationSeq === pushSeq) setDirtyFlag(false);
+              _lastAndheriSnap = snapshotJson;
+              saveStateCacheOnly(state);
+              setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+              if (!silent) showToast('Synced to Google Sheets');
+              return true;
+            }
+            serverRejected = true;
+            throw new Error(data.message || 'Server error');
+          } else {
+            serverRejected = true;
+            throw new Error('Apps Script returned HTML error');
           }
+        } catch (corsErr) {
+          if (serverRejected) throw corsErr;
         }
-      } catch (corsErr) {
-        // Fallback to no-cors
-      }
 
-      try {
         await fetch(SHEET_WEB_APP_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
         });
-        _pendingLocalWrite = false;
-        _lastAndheriSnap = JSON.stringify(state);
+        if (_localMutationSeq === pushSeq) setDirtyFlag(false);
+        _lastAndheriSnap = snapshotJson;
         saveStateCacheOnly(state);
-        setSyncStatus('synced');
+        setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
         if (!silent) showToast('Saved to Google Sheets');
         return true;
       } catch (netErr) {
         setSyncStatus('error');
         if (!silent) showToast('Sync error — check connection');
         return false;
+      } finally {
+        _pushInFlight = false;
+        if (_pushQueued || (_localMutationSeq !== pushSeq && navigator.onLine)) {
+          _pushQueued = false;
+          pushToGoogleSheet(silent);
+        }
       }
     }
 
@@ -1465,18 +1537,24 @@
 
     function normalizeStateData(loaded) {
       if (!loaded || !loaded.floors) return createInitialState();
+      const base = createInitialState();
       if (!loaded.doorRates) loaded.doorRates = { main: 0, bedroom: 0, bathroom: 0 };
       if (!Array.isArray(loaded.payments)) loaded.payments = [];
-      if (Array.isArray(loaded.subcontractors)) {
-        loaded.subcontractors.forEach(function(s, idx) {
-          if (!s.color) s.color = CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
-        });
-      }
+      if (!Array.isArray(loaded.subcontractors)) loaded.subcontractors = base.subcontractors;
+      loaded.subcontractors.forEach(function(s, idx) {
+        if (!s.color) s.color = CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
+      });
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
-        if (!loaded.floors[f]) continue;
+        if (!loaded.floors[f] || !loaded.floors[f].flats) {
+          loaded.floors[f] = base.floors[f];
+          continue;
+        }
         for (let n = 1; n <= 6; n++) {
           const fl = loaded.floors[f].flats[n];
-          if (!fl || !Array.isArray(fl.doors)) continue;
+          if (!fl || !Array.isArray(fl.doors)) {
+            loaded.floors[f].flats[n] = base.floors[f].flats[n];
+            continue;
+          }
           fl.doors.forEach(function(d) {
             if (typeof d.done !== 'boolean') {
               d.done = Boolean(d.hung && d.handle && d.lock && d.stopper);
@@ -1492,7 +1570,8 @@
     }
 
     function saveState() {
-      _pendingLocalWrite = true;
+      _localMutationSeq++;
+      setDirtyFlag(true);
       setSyncStatus('syncing');
       saveStateCacheOnly(state);
       clearTimeout(syncDebounceTimer);
@@ -1618,40 +1697,41 @@
         bathroom: { label: 'Bathroom Doors', total: 0, done: 0, color: 'bg-sky-500' }
       };
       const bySub = {};
-      stObj.subcontractors.forEach(function(s) {
+      (Array.isArray(stObj.subcontractors) ? stObj.subcontractors : []).forEach(function(s) {
         bySub[s.id] = { total: 0, done: 0, main: 0, bedroom: 0, bathroom: 0, earned: 0 };
       });
 
       const prevState = state;
       state = stObj;
-
-      for (let f = 1; f <= TOTAL_FLOORS; f++) {
-        if (floorFilterSet && !floorFilterSet.has(f)) continue;
-        if (stObj.floors[f].isJodi) jodiCount++;
-        const units = getFloorUnits(f);
-        units.forEach(function(u) {
-          u.doors.forEach(function(d) {
-            const complete = isDoorDone(d);
-            const rate = getDoorRateByType(d.type);
-            total++;
-            if (complete) done++;
-            if (byType[d.type]) {
-              byType[d.type].total++;
-              if (complete) byType[d.type].done++;
-            }
-            if (d.subcontractorId && bySub[d.subcontractorId]) {
-              bySub[d.subcontractorId].total++;
-              if (complete) {
-                bySub[d.subcontractorId].done++;
-                bySub[d.subcontractorId][d.type]++;
-                bySub[d.subcontractorId].earned += rate;
+      try {
+        for (let f = 1; f <= TOTAL_FLOORS; f++) {
+          if (floorFilterSet && !floorFilterSet.has(f)) continue;
+          if (stObj.floors[f] && stObj.floors[f].isJodi) jodiCount++;
+          const units = getFloorUnits(f);
+          units.forEach(function(u) {
+            u.doors.forEach(function(d) {
+              const complete = isDoorDone(d);
+              const rate = getDoorRateByType(d.type);
+              total++;
+              if (complete) done++;
+              if (byType[d.type]) {
+                byType[d.type].total++;
+                if (complete) byType[d.type].done++;
               }
-            }
+              if (d.subcontractorId && bySub[d.subcontractorId]) {
+                bySub[d.subcontractorId].total++;
+                if (complete) {
+                  bySub[d.subcontractorId].done++;
+                  bySub[d.subcontractorId][d.type]++;
+                  bySub[d.subcontractorId].earned += rate;
+                }
+              }
+            });
           });
-        });
+        }
+      } finally {
+        state = prevState;
       }
-
-      state = prevState;
       return {
         total: total,
         done: done,
@@ -1696,7 +1776,7 @@
 
       if (tab === 'walk') {
         renderWalkTab();
-        if (walkMode !== '2d') { resizeWalk3D(); buildWalk3DFloor(); }
+        if (walkMode !== '2d') { initWalk3D(); resizeWalk3D(); buildWalk3DFloor(); }
       } else if (tab === 'floors') {
         towerHighlightedFloor = activeFloor;
         renderFloorsTab();
@@ -1715,10 +1795,15 @@
 
     function selectFloor(floor) {
       activeFloor = Math.max(1, Math.min(TOTAL_FLOORS, floor));
-      zoomed2DTarget = 'lobby';
+      zoom2DFlat('lobby');
       active3DFlatKey = null;
       const roomPill = document.getElementById('active-3d-room-pill');
       if (roomPill) roomPill.classList.add('hidden');
+      if (wTarget) {
+        wTarget.set(0, 0.8, 0);
+        wSpherical.radius = 22;
+        updateWalk3DCamera();
+      }
       updateHeader();
       renderWalkTab();
       if (walkMode !== '2d') buildWalk3DFloor();
@@ -1728,10 +1813,15 @@
 
     function toggleJodiFloor(floor, checked) {
       state.floors[floor].isJodi = checked;
-      zoomed2DTarget = 'lobby';
+      zoom2DFlat('lobby');
       active3DFlatKey = null;
       const roomPill = document.getElementById('active-3d-room-pill');
       if (roomPill) roomPill.classList.add('hidden');
+      if (wTarget) {
+        wTarget.set(0, 0.8, 0);
+        wSpherical.radius = 22;
+        updateWalk3DCamera();
+      }
       saveState();
       refreshAll();
       showToast(checked ? `Floor ${floor}: Jodi active — numbered ${floor}01 to ${floor}05` : `Floor ${floor}: Split — numbered ${floor}01 to ${floor}06`);
@@ -1814,9 +1904,9 @@
           const c = getSubcontractorColor(sub.id) || CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
           const ini = getSubcontractorInitials(sub.id);
           return `
-            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[10px] font-extrabold text-slate-700" title="${sub.name}">
-              <span class="w-3.5 h-3.5 rounded-full text-white text-[8px] font-black flex items-center justify-center" style="background:${c}">${ini}</span>
-              <span class="truncate max-w-[78px]">${sub.name.split(' ')[0]}</span>
+            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[10px] font-extrabold text-slate-700" title="${escapeHtml(sub.name)}">
+              <span class="w-3.5 h-3.5 rounded-full text-white text-[8px] font-black flex items-center justify-center" style="background:${c}">${escapeHtml(ini)}</span>
+              <span class="truncate max-w-[78px]">${escapeHtml(sub.name.split(' ')[0])}</span>
             </span>
           `;
         }).join('');
@@ -1873,12 +1963,12 @@
       const badge = vis.done ? '✓ Done' : 'Pending';
       const marker = vis.initials
         ? `<circle cx="${x + 31}" cy="${y - 13}" r="9" fill="${vis.badgeColor}" stroke="#ffffff" stroke-width="1.5"/>
-           <text x="${x + 31}" y="${y - 10}" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="900">${vis.initials}</text>`
+           <text x="${x + 31}" y="${y - 10}" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="900">${escapeHtml(vis.initials)}</text>`
         : '';
       return `
-        <g class="svg-door-group" onclick="openDoorDrawer(${floor}, '${unitKey}', ${doorIdx})">
+        <g class="svg-door-group" onclick="openDoorDrawer(${floor}, ${escAttrJson(unitKey)}, ${doorIdx})">
           <rect x="${x - 36}" y="${y - 16}" width="72" height="32" rx="10" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="${vis.strokeWidth}"/>
-          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">${shortLabel}</text>
+          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">${escapeHtml(shortLabel)}</text>
           <text x="${x}" y="${y + 11}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">${badge}</text>
           ${marker}
         </g>
@@ -2069,6 +2159,21 @@
     let wTarget = null;
     let wPointer = { down: false, moved: false, x: 0, y: 0, pinchDist: 0 };
 
+    function disposeObject3D(obj) {
+      if (!obj) return;
+      if (obj.traverse) {
+        obj.traverse(function(child) {
+          if (child.geometry && child.geometry.dispose) child.geometry.dispose();
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach(function(m) {
+            if (!m) return;
+            if (m.map && m.map.dispose) m.map.dispose();
+            if (m.dispose) m.dispose();
+          });
+        });
+      }
+    }
+
     function makeSpriteLabel(text, bgHex, textColor) {
       const canvas = document.createElement('canvas');
       canvas.width = 360;
@@ -2076,7 +2181,7 @@
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = bgHex || '#1e293b';
       ctx.beginPath();
-      ctx.roundRect(10, 14, 340, 84, 42);
+      drawRoundRect(ctx, 10, 14, 340, 84, 42);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       ctx.lineWidth = 4;
@@ -2149,14 +2254,22 @@
         }
       }
 
+      const wActivePointers = new Map();
       dom.addEventListener('pointerdown', function(e) {
+        wActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (wActivePointers.size >= 2) {
+          wPointer.down = false;
+          wPointer.moved = true;
+          return;
+        }
         wPointer.down = true;
         wPointer.moved = false;
+        wPointer.pointerId = e.pointerId;
         wPointer.x = e.clientX;
         wPointer.y = e.clientY;
       });
       window.addEventListener('pointermove', function(e) {
-        if (!wPointer.down) return;
+        if (!wPointer.down || e.pointerId !== wPointer.pointerId || wActivePointers.size >= 2) return;
         const dx = e.clientX - wPointer.x;
         const dy = e.clientY - wPointer.y;
         if (Math.abs(dx) + Math.abs(dy) > 5) wPointer.moved = true;
@@ -2166,10 +2279,16 @@
         wSpherical.phi = Math.max(0.12, Math.min(1.38, wSpherical.phi - dy * 0.008));
         updateWalk3DCamera();
       });
-      window.addEventListener('pointerup', function(e) {
-        if (wPointer.down && !wPointer.moved) handleTap(e.clientX, e.clientY);
-        wPointer.down = false;
-      });
+      function releaseWalkPointer(e) {
+        wActivePointers.delete(e.pointerId);
+        if (wPointer.down && e.pointerId === wPointer.pointerId) {
+          if (!wPointer.moved && e.type === 'pointerup') handleTap(e.clientX, e.clientY);
+          wPointer.down = false;
+          wPointer.pointerId = null;
+        }
+      }
+      window.addEventListener('pointerup', releaseWalkPointer);
+      window.addEventListener('pointercancel', releaseWalkPointer);
       dom.addEventListener('wheel', function(e) {
         e.preventDefault();
         zoomWalk3D(e.deltaY * 0.012);
@@ -2279,15 +2398,15 @@
         ],
         '3': [
           { x: -2.4, z: -3.1, rotY: 0, label: 'Main' },
-          { x: -1.2, z: -5.4, rotY: Math.PI / 2, label: 'Bed 1' },
+          { x: -1.35, z: -5.75, rotY: Math.PI / 2, label: 'Bed 1' },
           { x: -4.2, z: -4.5, rotY: 0, label: 'Bath 1' },
-          { x: -1.0, z: -4.5, rotY: 0, label: 'Bath 2' }
+          { x: -1.1, z: -4.15, rotY: 0, label: 'Bath 2' }
         ],
         '4': [
           { x: 2.4, z: -3.1, rotY: 0, label: 'Main' },
-          { x: 3.8, z: -5.4, rotY: Math.PI / 2, label: 'Bed 1' },
+          { x: 3.65, z: -5.75, rotY: Math.PI / 2, label: 'Bed 1' },
           { x: 1.0, z: -4.5, rotY: 0, label: 'Bath 1' },
-          { x: 4.2, z: -4.5, rotY: 0, label: 'Bath 2' }
+          { x: 4.35, z: -4.15, rotY: 0, label: 'Bath 2' }
         ],
         '3+4': [
           { x: 0.0, z: -3.1, rotY: 0, label: 'Main' },
@@ -2338,6 +2457,7 @@
       wDoorAnims = [];
       if (wActiveRoomDoorsGroup && wFloorGroup) {
         wFloorGroup.remove(wActiveRoomDoorsGroup);
+        disposeObject3D(wActiveRoomDoorsGroup);
         wActiveRoomDoorsGroup = null;
       }
       const pill = document.getElementById('active-3d-room-pill');
@@ -2348,7 +2468,7 @@
       updateWalk3DCamera();
     }
 
-    function select3DRoom(unitKey) {
+    function select3DRoom(unitKey, preserveCamera) {
       if (!wFloorGroup) return;
       const units = getFloorUnits(activeFloor);
       const u = units.find(function(item) { return item.unitKey === unitKey; });
@@ -2359,15 +2479,18 @@
       wDoorAnims = [];
       if (wActiveRoomDoorsGroup) {
         wFloorGroup.remove(wActiveRoomDoorsGroup);
+        disposeObject3D(wActiveRoomDoorsGroup);
         wActiveRoomDoorsGroup = null;
       }
 
-      const isJodi = Boolean(state.floors[activeFloor].isJodi);
-      const zone = get3DRoomZones(isJodi).find(function(z) { return z.unitKey === unitKey; });
-      if (zone) {
-        wTarget.set(zone.labelX * 0.72, 0.9, zone.labelZ * 0.72);
-        wSpherical.radius = 14.5;
-        updateWalk3DCamera();
+      if (!preserveCamera) {
+        const isJodi = Boolean(state.floors[activeFloor].isJodi);
+        const zone = get3DRoomZones(isJodi).find(function(z) { return z.unitKey === unitKey; });
+        if (zone) {
+          wTarget.set(zone.labelX * 0.72, 0.9, zone.labelZ * 0.72);
+          wSpherical.radius = 14.5;
+          updateWalk3DCamera();
+        }
       }
 
       const pill = document.getElementById('active-3d-room-pill');
@@ -2444,7 +2567,11 @@
 
     function buildWalk3DFloor() {
       if (!wFloorGroup) return;
-      while (wFloorGroup.children.length > 0) wFloorGroup.remove(wFloorGroup.children[0]);
+      while (wFloorGroup.children.length > 0) {
+        const ch = wFloorGroup.children[0];
+        wFloorGroup.remove(ch);
+        disposeObject3D(ch);
+      }
       wClickableDoors = [];
       wClickableRooms = [];
       wDoorAnims = [];
@@ -2534,7 +2661,7 @@
       });
 
       if (active3DFlatKey && uMap[active3DFlatKey]) {
-        select3DRoom(active3DFlatKey);
+        select3DRoom(active3DFlatKey, true);
       }
     }
 
@@ -2575,14 +2702,22 @@
       const raycaster = new THREE.Raycaster();
       const mouse = new THREE.Vector2();
 
+      const tActivePointers = new Map();
       dom.addEventListener('pointerdown', function(e) {
+        tActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (tActivePointers.size >= 2) {
+          tPointer.down = false;
+          tPointer.moved = true;
+          return;
+        }
         tPointer.down = true;
         tPointer.moved = false;
+        tPointer.pointerId = e.pointerId;
         tPointer.x = e.clientX;
         tPointer.y = e.clientY;
       });
       window.addEventListener('pointermove', function(e) {
-        if (!tPointer.down) return;
+        if (!tPointer.down || e.pointerId !== tPointer.pointerId || tActivePointers.size >= 2) return;
         const dx = e.clientX - tPointer.x;
         const dy = e.clientY - tPointer.y;
         if (Math.abs(dx) + Math.abs(dy) > 5) tPointer.moved = true;
@@ -2592,23 +2727,45 @@
         tSpherical.phi = Math.max(0.2, Math.min(1.42, tSpherical.phi - dy * 0.008));
         updateTowerCamera();
       });
-      window.addEventListener('pointerup', function(e) {
-        if (tPointer.down && !tPointer.moved) {
-          const rect = dom.getBoundingClientRect();
-          mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-          mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-          raycaster.setFromCamera(mouse, tCamera);
-          const hits = raycaster.intersectObjects(tFloorMeshes, false);
-          if (hits.length > 0 && hits[0].object.userData.floor) {
-            focusTowerFloor(hits[0].object.userData.floor);
+      function releaseTowerPointer(e) {
+        tActivePointers.delete(e.pointerId);
+        if (tPointer.down && e.pointerId === tPointer.pointerId) {
+          if (!tPointer.moved && e.type === 'pointerup') {
+            const rect = dom.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, tCamera);
+            const hits = raycaster.intersectObjects(tFloorMeshes, false);
+            if (hits.length > 0 && hits[0].object.userData.floor) {
+              focusTowerFloor(hits[0].object.userData.floor);
+            }
           }
+          tPointer.down = false;
+          tPointer.pointerId = null;
         }
-        tPointer.down = false;
-      });
+      }
+      window.addEventListener('pointerup', releaseTowerPointer);
+      window.addEventListener('pointercancel', releaseTowerPointer);
       dom.addEventListener('wheel', function(e) {
         e.preventDefault();
         zoomTower3D(e.deltaY * 0.015);
       }, { passive: false });
+      dom.addEventListener('touchstart', function(e) {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          tPointer.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+      dom.addEventListener('touchmove', function(e) {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (tPointer.pinchDist > 0) zoomTower3D((tPointer.pinchDist - dist) * 0.06);
+          tPointer.pinchDist = dist;
+        }
+      }, { passive: true });
 
       updateTowerCamera();
       buildTower3D();
@@ -2656,7 +2813,11 @@
 
     function buildTower3D() {
       if (!tTowerGroup) return;
-      while (tTowerGroup.children.length > 0) tTowerGroup.remove(tTowerGroup.children[0]);
+      while (tTowerGroup.children.length > 0) {
+        const ch = tTowerGroup.children[0];
+        tTowerGroup.remove(ch);
+        disposeObject3D(ch);
+      }
       tFloorMeshes = [];
 
       const base = new THREE.Mesh(
@@ -2978,18 +3139,21 @@
         `;
       }).join('');
 
+      const isSummaryFiltered = sumSelectedFloors.size < TOTAL_FLOORS;
+      const allTimeSummary = isSummaryFiltered ? computeStats(null) : s;
       document.getElementById('sum-worker-cards').innerHTML = state.subcontractors.map(function(sub) {
         const st = s.bySub[sub.id] || { done: 0, main: 0, bedroom: 0, bathroom: 0, earned: 0 };
+        const allSt = allTimeSummary.bySub[sub.id] || st;
         const paid = getWorkerTotalPaid(sub.id);
-        const left = st.earned - paid;
+        const left = allSt.earned - paid;
         const c = getSubcontractorColor(sub.id) || '#4f46e5';
         const ini = getSubcontractorInitials(sub.id);
         return `
-          <div onclick="selectedWorkerId='${sub.id}'; switchTab('workers');" class="cursor-pointer rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 p-3 md:p-4 transition-all space-y-2" style="border-left: 4px solid ${c};">
+          <div onclick="selectedWorkerId=${escAttrJson(sub.id)}; switchTab('workers');" class="cursor-pointer rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 p-3 md:p-4 transition-all space-y-2" style="border-left: 4px solid ${c};">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${ini}</span>
-                <span class="text-sm md:text-base font-black text-slate-900 truncate">${sub.name}</span>
+                <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
+                <span class="text-sm md:text-base font-black text-slate-900 truncate">${escapeHtml(sub.name)}</span>
               </div>
               <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">${st.done} Done</span>
             </div>
@@ -2997,8 +3161,8 @@
               Main: ${st.main} • Bed: ${st.bedroom} • Bath: ${st.bathroom}
             </div>
             <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] md:text-xs font-extrabold">
-              <span class="text-slate-600">Earned: ${formatINR(st.earned)}</span>
-              <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">Left: ${formatINR(left)}</span>
+              <span class="text-slate-600">${isSummaryFiltered ? 'Filtered: ' : 'Earned: '}${formatINR(st.earned)}</span>
+              <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${isSummaryFiltered ? 'Total Left: ' : 'Left: '}${formatINR(left)}</span>
             </div>
           </div>
         `;
@@ -3015,7 +3179,7 @@
       document.getElementById('bulk-floor-sub').textContent = `Floor ${activeFloor}${state.floors[activeFloor].isJodi ? ' (Jodi 3+4)' : ''}`;
       const sel = document.getElementById('bulk-sub-select');
       sel.innerHTML = '<option value="">— Keep Existing / Unassigned —</option>' +
-        state.subcontractors.map(function(s) { return `<option value="${s.id}">${s.name}</option>`; }).join('');
+        state.subcontractors.map(function(s) { return `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`; }).join('');
       document.getElementById('bulk-date-input').value = todayISO();
 
       const units = getFloorUnits(activeFloor);
@@ -3101,24 +3265,28 @@
       }
 
       const grouped = {};
+      const orderedKeys = [];
       candidates.forEach(function(c) {
-        if (!grouped[c.unit.unitKey]) grouped[c.unit.unitKey] = { title: c.unit.shortTitle, items: [] };
+        if (!grouped[c.unit.unitKey]) {
+          grouped[c.unit.unitKey] = { title: c.unit.shortTitle, items: [] };
+          orderedKeys.push(c.unit.unitKey);
+        }
         grouped[c.unit.unitKey].items.push(c);
       });
 
-      wrap.innerHTML = Object.keys(grouped).map(function(uk) {
+      wrap.innerHTML = orderedKeys.map(function(uk) {
         const g = grouped[uk];
         return `
           <div>
-            <div class="text-[10px] font-black uppercase text-slate-500 mb-1">Flat ${g.title}</div>
+            <div class="text-[10px] font-black uppercase text-slate-500 mb-1">Flat ${escapeHtml(g.title)}</div>
             <div class="flex flex-wrap gap-1.5">
               ${g.items.map(function(item) {
                 return `
                   <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
                     item.checked ? 'bg-indigo-50 border-indigo-300 text-indigo-900' : 'bg-white border-slate-200 text-slate-500'
                   }">
-                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleBulkSingleDoor('${item.key}', this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600">
-                    <span>${item.label}</span>
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleBulkSingleDoor(${escAttrJson(item.key)}, this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600">
+                    <span>${escapeHtml(item.label)}</span>
                   </label>
                 `;
               }).join('')}
@@ -3257,8 +3425,8 @@
         const ini = getSubcontractorInitials(sub.id);
         return `
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-700">
-            <span class="w-4 h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center" style="background:${c}">${ini}</span>
-            <span>${sub.name}</span>
+            <span class="w-4 h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center" style="background:${c}">${escapeHtml(ini)}</span>
+            <span>${escapeHtml(sub.name)}</span>
           </span>
         `;
       }).join('');
@@ -3347,9 +3515,9 @@
           return `
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex items-center justify-between gap-2" style="border-left: 4px solid ${c};">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${ini}</span>
+                <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
                 <div class="min-w-0">
-                  <div class="text-xs md:text-sm font-black text-slate-900 truncate">${name}</div>
+                  <div class="text-xs md:text-sm font-black text-slate-900 truncate">${escapeHtml(name)}</div>
                   <div class="text-[10px] md:text-[11px] font-semibold text-slate-500">Main: ${row.main} • Bed: ${row.bedroom} • Bath: ${row.bathroom}</div>
                 </div>
               </div>
@@ -3375,8 +3543,8 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
                 <div class="min-w-0">
-                  <div class="font-black text-slate-900 truncate">${name}</div>
-                  ${p.note ? `<div class="text-[11px] font-semibold text-slate-600 truncate">${p.note}</div>` : ''}
+                  <div class="font-black text-slate-900 truncate">${escapeHtml(name)}</div>
+                  ${p.note ? `<div class="text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(p.note)}</div>` : ''}
                 </div>
               </div>
               <span class="font-black text-amber-800 shrink-0">${formatINR(p.amount)}</span>
@@ -3394,15 +3562,15 @@
           const name = subObj ? subObj.name : 'Unassigned';
           const c = subObj ? (getSubcontractorColor(subObj.id) || '#10b981') : '#94a3b8';
           return `
-            <div onclick="selectFloor(${d.floor}); switchTab('walk'); openDoorDrawer(${d.floor}, '${d.unitKey}', ${d.doorIdx});" class="cursor-pointer px-3 py-2 hover:bg-slate-50 flex items-center justify-between gap-2 text-xs">
+            <div onclick="selectFloor(${d.floor}); switchTab('walk'); openDoorDrawer(${d.floor}, ${escAttrJson(d.unitKey)}, ${d.doorIdx});" class="cursor-pointer px-3 py-2 hover:bg-slate-50 flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
                 <span class="font-black text-indigo-700">F${d.floor}</span>
-                <span class="font-bold text-slate-800">${d.flat}</span>
-                <span class="text-slate-600 truncate">— ${d.door}</span>
+                <span class="font-bold text-slate-800">${escapeHtml(d.flat)}</span>
+                <span class="text-slate-600 truncate">— ${escapeHtml(d.door)}</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[11px] font-bold text-slate-500">${name.split(' ')[0]}</span>
+                <span class="text-[11px] font-bold text-slate-500">${escapeHtml(name.split(' ')[0])}</span>
                 <span class="font-black text-emerald-700">${formatINR(d.rate)}</span>
               </div>
             </div>
@@ -3499,6 +3667,8 @@
       // Prefer server Sheet backup tab if available
       if (_serverBackupsMeta && _serverBackupsMeta[slot] && _serverBackupsMeta[slot].exists) {
         try {
+          clearTimeout(syncDebounceTimer);
+          _localMutationSeq++;
           setSyncStatus('syncing');
           const res = await fetch(SHEET_WEB_APP_URL, {
             method: 'POST',
@@ -3508,9 +3678,11 @@
           });
           const data = JSON.parse(await res.text());
           if (data && data.status === 'ok' && data.state) {
-            recordTwoStageBackup(normalizeStateData(data.state));
-            state = normalizeStateData(data.state);
+            const restoredSrv = normalizeStateData(data.state);
+            recordTwoStageBackup(restoredSrv);
+            state = restoredSrv;
             _lastAndheriSnap = JSON.stringify(state);
+            setDirtyFlag(false);
             saveStateCacheOnly(state);
             setSyncStatus('synced');
             refreshAll();
@@ -3519,7 +3691,12 @@
             showToast('Restored "' + label + '" from Google Sheet');
             return;
           }
-        } catch (_) {}
+          throw new Error((data && data.message) || 'Restore failed');
+        } catch (err) {
+          setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
+          showToast('Sheet restore failed — check connection');
+          return;
+        }
       }
 
       // Local ring restore + push to Sheet
@@ -3530,7 +3707,9 @@
         return;
       }
       const restored = normalizeStateData(repairAndParseJSON(chosen.json));
+      clearTimeout(syncDebounceTimer);
       state = restored;
+      recordTwoStageBackup(state);
       saveState();
       refreshAll();
       renderBackupVersionsList();
@@ -3623,7 +3802,9 @@
 
     function renderWorkersTab() {
       const b = computeStats(null);
-      if (!selectedWorkerId && state.subcontractors[0]) selectedWorkerId = state.subcontractors[0].id;
+      if ((!selectedWorkerId || !state.subcontractors.some(function(s) { return s.id === selectedWorkerId; })) && state.subcontractors[0]) {
+        selectedWorkerId = state.subcontractors[0].id;
+      }
 
       document.getElementById('workers-list').innerHTML = state.subcontractors.map(function(sub) {
         const st = b.bySub[sub.id] || { done: 0, total: 0, earned: 0 };
@@ -3633,15 +3814,15 @@
         const c = getSubcontractorColor(sub.id) || '#4f46e5';
         const ini = getSubcontractorInitials(sub.id);
         return `
-          <div onclick="selectedWorkerId='${sub.id}'; renderWorkersTab();" class="cursor-pointer rounded-2xl border p-3.5 transition-all ${
+          <div onclick="selectedWorkerId=${escAttrJson(sub.id)}; renderWorkersTab();" class="cursor-pointer rounded-2xl border p-3.5 transition-all ${
             sel ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-100' : 'bg-slate-50 border-slate-200 hover:bg-white'
           }" style="border-left: 5px solid ${c};">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-full text-white text-[11px] font-black flex items-center justify-center shrink-0" style="background:${c}">${ini}</span>
+                <span class="w-7 h-7 rounded-full text-white text-[11px] font-black flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
                 <div class="min-w-0">
-                  <div class="text-sm font-black text-slate-900 truncate">${sub.name}</div>
-                  <div class="text-[11px] font-semibold text-slate-500 truncate">${sub.phone || sub.note || 'Subcontractor'}</div>
+                  <div class="text-sm font-black text-slate-900 truncate">${escapeHtml(sub.name)}</div>
+                  <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHtml(sub.phone || sub.note || 'Subcontractor')}</div>
                 </div>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">${st.done} Done</span>
@@ -3651,8 +3832,8 @@
               <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">Left: ${formatINR(left)}</span>
             </div>
             <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-200/70">
-              <button onclick="event.stopPropagation(); openWorkerModal('${sub.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">Edit</button>
-              <button onclick="event.stopPropagation(); deleteWorker('${sub.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600">Delete</button>
+              <button onclick="event.stopPropagation(); openWorkerModal(${escAttrJson(sub.id)})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">Edit</button>
+              <button onclick="event.stopPropagation(); deleteWorker(${escAttrJson(sub.id)})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600">Delete</button>
             </div>
           </div>
         `;
@@ -3716,10 +3897,10 @@
             <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs">
               <div>
                 <span class="font-black text-slate-900">${formatINR(p.amount)}</span>
-                <span class="text-slate-500 font-bold ml-1.5">on ${p.date}</span>
-                ${p.note ? `<span class="text-slate-500 font-medium ml-1.5">— ${p.note}</span>` : ''}
+                <span class="text-slate-500 font-bold ml-1.5">on ${escapeHtml(p.date)}</span>
+                ${p.note ? `<span class="text-slate-500 font-medium ml-1.5">— ${escapeHtml(p.note)}</span>` : ''}
               </div>
-              <button onclick="deleteWorkerPayment('${p.id}')" class="text-rose-500 hover:text-rose-700 font-extrabold px-2 py-0.5 rounded bg-rose-50">✕</button>
+              <button onclick="deleteWorkerPayment(${escAttrJson(p.id)})" class="text-rose-500 hover:text-rose-700 font-extrabold px-2 py-0.5 rounded bg-rose-50">✕</button>
             </div>
           `;
         }).join('');
@@ -3749,7 +3930,11 @@
         });
       }
 
-      const sortedMonths = Array.from(monthSet).sort().reverse();
+      const sortedMonths = Array.from(monthSet).sort(function(a, b) {
+        if (a === 'undated') return 1;
+        if (b === 'undated') return -1;
+        return b.localeCompare(a);
+      });
       monthSel.innerHTML = '<option value="all">All Months</option>' +
         sortedMonths.map(function(ym) {
           return `<option value="${ym}" ${workerFilterMonth === ym ? 'selected' : ''}>${formatMonthLabel(ym)}</option>`;
@@ -3780,12 +3965,12 @@
         const typeLabelMap = { main: 'Main', bedroom: 'Bedroom', bathroom: 'Bathroom' };
         tbody.innerHTML = filteredDoors.map(function(item) {
           return `
-            <tr onclick="selectFloor(${item.floor}); switchTab('walk'); openDoorDrawer(${item.floor}, '${item.unitKey}', ${item.doorIdx});" class="cursor-pointer hover:bg-indigo-50/50 transition-colors">
+            <tr onclick="selectFloor(${item.floor}); switchTab('walk'); openDoorDrawer(${item.floor}, ${escAttrJson(item.unitKey)}, ${item.doorIdx});" class="cursor-pointer hover:bg-indigo-50/50 transition-colors">
               <td class="py-2.5 px-3 font-black text-indigo-700">Floor ${item.floor}</td>
-              <td class="py-2.5 px-3 font-bold text-slate-800">${item.flat}</td>
-              <td class="py-2.5 px-3 font-semibold text-slate-700">${item.door}</td>
+              <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(item.flat)}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-700">${escapeHtml(item.door)}</td>
               <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">${typeLabelMap[item.type] || item.type}</span></td>
-              <td class="py-2.5 px-3 text-slate-500 font-semibold">${item.date || '—'}</td>
+              <td class="py-2.5 px-3 text-slate-500 font-semibold">${escapeHtml(item.date || '—')}</td>
               <td class="py-2.5 px-3 text-right font-black text-emerald-700">${formatINR(item.rate)}</td>
             </tr>
           `;
@@ -3843,6 +4028,9 @@
     function deleteWorker(id) {
       if (state.subcontractors.length <= 1) { showToast('Keep at least 1 worker'); return; }
       state.subcontractors = state.subcontractors.filter(function(s) { return s.id !== id; });
+      if (Array.isArray(state.payments)) {
+        state.payments = state.payments.filter(function(p) { return p.subcontractorId !== id; });
+      }
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         for (let n = 1; n <= 6; n++) {
           state.floors[f].flats[n].doors.forEach(function(d) {
@@ -3998,13 +4186,13 @@
       const allTimeStats = computeStats(null).bySub[sub.id] || { earned: 0 };
       const isFiltered = (workerFilterMonth !== 'all' || workerFilterFloor !== 'all');
       const effectiveEarned = isFiltered ? totalEarned : allTimeStats.earned;
-      const balanceLeft = effectiveEarned - totalPaid;
+      const balanceLeft = allTimeStats.earned - totalPaid;
 
       // Build compact floor rows: e.g. "401(2B), 404(2B), 405(2B)"
       const sortedFloors = Object.keys(floorGroups).map(Number).sort(function(a, b) { return a - b; });
       const measureCanvas = document.createElement('canvas');
       const mCtx = measureCanvas.getContext('2d');
-      mCtx.font = '700 22px Inter, sans-serif';
+      mCtx.font = '700 20px Inter, sans-serif';
 
       const floorRows = sortedFloors.map(function(f) {
         const fg = floorGroups[f];
@@ -4017,7 +4205,7 @@
           return `${flNum}(${tags.join('+')})`;
         });
         const detailStr = flatParts.join(', ');
-        const wrapped = wrapCanvasLines(mCtx, detailStr, 460);
+        const wrapped = wrapCanvasLines(mCtx, detailStr, 440);
         return {
           floor: f,
           doors: fg.doors,
@@ -4031,7 +4219,7 @@
         ? 64
         : floorRows.reduce(function(acc, r) { return acc + r.rowHeight + 8; }, 0);
 
-      const shownPayments = workerPayments.slice(0, 6);
+      const shownPayments = workerPayments;
       const paySectionHeight = shownPayments.length === 0 ? 48 : (shownPayments.length * 36 + 12);
 
       const W = 860;
@@ -4049,7 +4237,7 @@
       // Outer Card
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(24, 24, W - 48, H - 48, 28);
+      drawRoundRect(ctx, 24, 24, W - 48, H - 48, 28);
       ctx.fill();
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 2;
@@ -4062,7 +4250,7 @@
       grad.addColorStop(1, '#1e293b');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.roundRect(24, 24, W - 48, 132, [28, 28, 0, 0]);
+      drawRoundRect(ctx, 24, 24, W - 48, 132, [28, 28, 0, 0]);
       ctx.fill();
 
       // Accent strip
@@ -4076,7 +4264,7 @@
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 34px Inter, sans-serif';
-      ctx.fillText(sub.name, 52, 106);
+      ctx.fillText(sub.name, 52, 106, W - 240);
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '600 17px Inter, sans-serif';
@@ -4095,7 +4283,7 @@
       let y = 176;
       ctx.fillStyle = '#f1f5f9';
       ctx.beginPath();
-      ctx.roundRect(48, y, W - 96, 46, 14);
+      drawRoundRect(ctx, 48, y, W - 96, 46, 14);
       ctx.fill();
 
       ctx.textAlign = 'left';
@@ -4109,7 +4297,7 @@
       ctx.font = '800 15px Inter, sans-serif';
       ctx.fillText(`${T.mainShort} | ${T.bedShort} | ${T.bathShort}`, W - 66, y + 29);
 
-      // 3 KPI Boxes (Total Earned, Paid/Given, Balance Left)
+      // 3 KPI Boxes (Earned, Paid/Given, Total Balance Left)
       y += 62;
       const boxGap = 16;
       const boxW = (W - 96 - boxGap * 2) / 3;
@@ -4133,7 +4321,7 @@
           valCol: balanceLeft >= 0 ? '#3730a3' : '#be123c',
           title: T.leftLbl,
           val: formatINR(balanceLeft),
-          sub: balanceLeft >= 0 ? `${T.earnedLbl} − ${T.paidLbl}` : T.advanceOverpaid
+          sub: balanceLeft >= 0 ? (isFiltered ? `All-time ${formatINR(allTimeStats.earned)} − ${T.paidLbl}` : `${T.earnedLbl} − ${T.paidLbl}`) : T.advanceOverpaid
         }
       ];
 
@@ -4141,7 +4329,7 @@
         const x = 48 + i * (boxW + boxGap);
         ctx.fillStyle = bx.bg;
         ctx.beginPath();
-        ctx.roundRect(x, y, boxW, 114, 18);
+        drawRoundRect(ctx, x, y, boxW, 114, 18);
         ctx.fill();
         ctx.strokeStyle = bx.border;
         ctx.lineWidth = 2;
@@ -4154,11 +4342,11 @@
 
         ctx.fillStyle = bx.valCol;
         ctx.font = '800 32px Inter, sans-serif';
-        ctx.fillText(bx.val, x + 18, y + 72);
+        ctx.fillText(bx.val, x + 18, y + 72, boxW - 32);
 
         ctx.fillStyle = '#64748b';
         ctx.font = '700 14px Inter, sans-serif';
-        ctx.fillText(bx.sub, x + 18, y + 98);
+        ctx.fillText(bx.sub, x + 18, y + 98, boxW - 32);
       });
 
       // Floor-Wise Compact Work Breakdown
@@ -4172,7 +4360,7 @@
       if (floorRows.length === 0) {
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
-        ctx.roundRect(48, y, W - 96, 52, 14);
+        drawRoundRect(ctx, 48, y, W - 96, 52, 14);
         ctx.fill();
         ctx.fillStyle = '#94a3b8';
         ctx.font = '700 17px Inter, sans-serif';
@@ -4182,7 +4370,7 @@
         floorRows.forEach(function(r) {
           ctx.fillStyle = '#f8fafc';
           ctx.beginPath();
-          ctx.roundRect(48, y, W - 96, r.rowHeight, 14);
+          drawRoundRect(ctx, 48, y, W - 96, r.rowHeight, 14);
           ctx.fill();
           ctx.strokeStyle = '#e2e8f0';
           ctx.lineWidth = 1.5;
@@ -4191,7 +4379,7 @@
           // Floor pill
           ctx.fillStyle = '#eef2ff';
           ctx.beginPath();
-          ctx.roundRect(62, y + 10, 112, 28, 8);
+          drawRoundRect(ctx, 62, y + 10, 112, 28, 8);
           ctx.fill();
           ctx.textAlign = 'center';
           ctx.fillStyle = '#4338ca';
@@ -4227,7 +4415,7 @@
       if (shownPayments.length === 0) {
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
-        ctx.roundRect(48, y, W - 96, 42, 12);
+        drawRoundRect(ctx, 48, y, W - 96, 42, 12);
         ctx.fill();
         ctx.fillStyle = '#94a3b8';
         ctx.font = '700 15px Inter, sans-serif';
@@ -4237,12 +4425,12 @@
         shownPayments.forEach(function(p) {
           ctx.fillStyle = '#fffbeb';
           ctx.beginPath();
-          ctx.roundRect(48, y, W - 96, 32, 10);
+          drawRoundRect(ctx, 48, y, W - 96, 32, 10);
           ctx.fill();
           ctx.textAlign = 'left';
           ctx.fillStyle = '#78350f';
           ctx.font = '700 16px Inter, sans-serif';
-          ctx.fillText(`${p.date}${p.note ? ' — ' + p.note : ''}`, 66, y + 22);
+          ctx.fillText(`${p.date}${p.note ? ' — ' + p.note : ''}`, 66, y + 22, W - 270);
           ctx.textAlign = 'right';
           ctx.fillStyle = '#b45309';
           ctx.font = '800 17px Inter, sans-serif';
@@ -4258,7 +4446,7 @@
       ctx.fillText(T.footerNote, W / 2, H - 38);
 
       lastExportDataUrl = canvas.toDataURL('image/png');
-      const safeName = sub.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const safeName = (sub.name || 'contractor').trim().toLowerCase().replace(/[^\w\u0900-\u097F-]+/g, '-').replace(/^-+|-+$/g, '') || 'contractor';
       lastExportFileName = `${safeName}-${exportLang}-${todayISO()}.png`;
       document.getElementById('export-preview-img').src = lastExportDataUrl;
     }
@@ -4344,8 +4532,8 @@
 
       const nav = document.getElementById('mobile-floating-nav');
       if (nav) {
-        const occludedBottom = vv ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
-        nav.style.bottom = (108 + occludedBottom) + 'px';
+        const keyboardOpen = Boolean(vv && window.innerHeight - (vv.offsetTop + vv.height) > 120);
+        nav.style.display = keyboardOpen ? 'none' : '';
       }
     }
 
@@ -4358,6 +4546,7 @@
     let _swReg = null;
     let _updateChecking = false;
     let _updatePendingReload = false;
+    let _pendingFreshHtml = null;
 
     function isAppStandalone() {
       return Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator.standalone);
@@ -4410,14 +4599,21 @@
     }
 
     async function tryPerformAndheriReload(freshHtml) {
-      if (!_updatePendingReload || isAndheriBusyEditing() || hasUnsyncedChanges) return;
+      if (!_updatePendingReload) return;
+      if (freshHtml) _pendingFreshHtml = freshHtml;
+      if (isAndheriBusyEditing() || _pendingLocalWrite || _pushInFlight) return;
       _updatePendingReload = false;
+      const htmlToCache = _pendingFreshHtml;
+      _pendingFreshHtml = null;
       try {
-        if ('caches' in window && freshHtml) {
+        if ('caches' in window && htmlToCache) {
           const keys = await caches.keys();
           await Promise.all(keys.map(function(k) {
             return caches.open(k).then(function(c) {
-              return c.put('./index.html', new Response(freshHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+              return Promise.all([
+                c.put('./index.html', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })),
+                c.put('./', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
+              ]);
             });
           }));
         }
@@ -4427,7 +4623,7 @@
     }
 
     async function checkAndheriAppUpdate() {
-      if (_updateChecking || !location.protocol.startsWith('http')) return;
+      if (_updateChecking || !location.protocol.startsWith('http') || !navigator.onLine) return;
       _updateChecking = true;
       try {
         if (_swReg) {
@@ -4439,6 +4635,7 @@
         const m = html.match(/<meta\s+name=["']app-build["']\s+content=["']([^"']+)["']/i);
         const remoteBuild = m ? m[1] : '';
         if (remoteBuild && remoteBuild !== APP_BUILD) {
+          _pendingFreshHtml = html;
           _updatePendingReload = true;
           tryPerformAndheriReload(html);
         }
@@ -4512,7 +4709,11 @@
       switchTab('walk');
       updateHeader();
       animateLoop();
-      pullFromGoogleSheet(true);
+      if (_pendingLocalWrite && navigator.onLine) {
+        pushToGoogleSheet(true).then(function() { if (!_pendingLocalWrite) pullFromGoogleSheet(true); });
+      } else {
+        pullFromGoogleSheet(true);
+      }
       setTimeout(checkAndheriAppUpdate, 2500);
       setInterval(function() {
         if (document.visibilityState === 'visible' && !_pendingLocalWrite) {
