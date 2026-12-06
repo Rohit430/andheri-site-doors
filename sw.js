@@ -1,4 +1,4 @@
-const CACHE_NAME = 'andheri-doors-v1';
+const CACHE_NAME = 'andheri-doors-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,8 +33,29 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept cross-origin requests (Google Apps Script, CDNs) or cache-busted checks
-  if (url.origin !== self.location.origin || url.searchParams.has('_t') || url.searchParams.has('_v')) {
+  // Never intercept Google Apps Script or cache-busted checks
+  if (url.hostname === 'script.google.com' || url.hostname === 'script.googleusercontent.com' || url.searchParams.has('_t') || url.searchParams.has('_v')) {
+    return;
+  }
+
+  // Cache static third-party libraries (Three.js CDN, Tailwind CDN) stale-while-revalidate for instant mobile loads
+  if (url.origin !== self.location.origin) {
+    if (url.hostname === 'cdnjs.cloudflare.com' || url.hostname === 'cdn.tailwindcss.com') {
+      event.respondWith(
+        caches.match(req).then((cached) => {
+          const net = fetch(req)
+            .then((res) => {
+              if (res && (res.ok || res.type === 'opaque')) {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+              }
+              return res;
+            })
+            .catch(() => cached);
+          return cached || net;
+        })
+      );
+    }
     return;
   }
 

@@ -1,0 +1,323 @@
+/**
+ * Andheri Site (Doors) — Google Sheets Backend (Code.gs)
+ *
+ * Features:
+ * 1. Fast reads via CacheService (~0.3-0.8s instead of 4-5s cold Sheet scans)
+ * 2. 2-Stage Rotating Backup System (3 versions kept in Google Sheets):
+ *    - AppState       -> Current ("New/edit")
+ *    - Backup_Old     -> Previous version before latest edit ("Old")
+ *    - Backup_Old_Old -> Version before Old ("Old Old")
+ *    Rotation happens automatically BEFORE AppState is overwritten (and skips duplicate saves).
+ * 3. Human-readable tables: DoorsLog, FloorsJodi, Subcontractors
+ *
+ * Setup: Extensions -> Apps Script -> Paste this -> Save -> Deploy -> Manage deployments -> Edit -> New version -> Deploy
+ */
+
+var CHUNK_SIZE = 45000;
+var CACHE_KEY_PREFIX = 'andheri_state_v2_';
+var CACHE_TTL_SEC = 21600; // 6 hours
+
+function doGet(e) {
+  try {
+    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'backups') {
+      return sendOutput(e, {
+        status: 'ok',
+        backups: {
+          newEdit: readBackupMeta(ss, 'AppState', 'New / Edit'),
+          old: readBackupMeta(ss, 'Backup_Old', 'Old'),
+          oldOld: readBackupMeta(ss, 'Backup_Old_Old', 'Old Old')
+        }
+      });
+    }
+
+    if (action === 'getBackup') {
+      var slot = (e && e.parameter && e.parameter.slot) ? String(e.parameter.slot) : '';
+      var tabName = slot === 'oldOld' ? 'Backup_Old_Old' : (slot === 'old' ? 'Backup_Old' : 'AppState');
+      var rawSlot = readTabJson(ss, tabName);
+      if (!rawSlot) return sendOutput(e, { status: 'empty', state: null });
+      return sendOutput(e, { status: 'ok', slot: slot || 'newEdit', state: JSON.parse(rawSlot) });
+    }
+
+    // Fast path: serve from Apps Script memory cache if warm
+    var cachedJson = readCachedStateJson();
+    if (cachedJson) {
+      return sendOutput(e, { status: 'ok', cached: true, state: JSON.parse(cachedJson) });
+    }
+
+    var rawJson = readTabJson(ss, 'AppState');
+    if (!rawJson) {
+      return sendOutput(e, { status: 'empty', state: null });
+    }
+
+    writeCachedStateJson(rawJson);
+    return sendOutput(e, { status: 'ok', cached: false, state: JSON.parse(rawJson) });
+  } catch (err) {
+    return sendOutput(e, { status: 'error', message: err.toString() });
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var payload = JSON.parse(e.postData.contents);
+
+    // Handle direct server-side restore request
+    if (payload && payload.action === 'restore') {
+      var targetTab = payload.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
+      var restoreJson = readTabJson(ss, targetTab);
+      if (!restoreJson) {
+        return sendOutput(e, { status: 'error', message: 'Selected backup tab is empty: ' + targetTab });
+      }
+      var restoredState = JSON.parse(restoreJson);
+      commitWithTwoStageBackup(ss, restoredState, restoreJson);
+      return sendOutput(e, { status: 'ok', restored: payload.slot, state: restoredState });
+    }
+
+    var state = payload.state ? payload.state : payload;
+    var jsonStr = JSON.stringify(state);
+    commitWithTwoStageBackup(ss, state, jsonStr);
+
+    return sendOutput(e, { status: 'ok', updatedAt: new Date().toISOString() });
+  } catch (err) {
+    return sendOutput(e, { status: 'error', message: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+function commitWithTwoStageBackup(ss, state, newJsonStr) {
+  var currentRaw = readTabJson(ss, 'AppState');
+  var currentMeta = readTabSummary(ss, 'AppState');
+
+  // Rotate backups BEFORE modifying AppState, and only if data actually changed
+  if (currentRaw && currentRaw !== newJsonStr) {
+    var oldRaw = readTabJson(ss, 'Backup_Old');
+    var oldMeta = readTabSummary(ss, 'Backup_Old');
+    if (oldRaw) {
+      writeTabJson(ss, 'Backup_Old_Old', oldRaw, oldMeta || buildSummaryLabel('Old Old', oldRaw));
+    }
+    writeTabJson(ss, 'Backup_Old', currentRaw, currentMeta || buildSummaryLabel('Old', currentRaw));
+  }
+
+  var nowLabel = buildSummaryLabel('New / Edit', newJsonStr, state);
+  writeTabJson(ss, 'AppState', newJsonStr, nowLabel);
+  writeCachedStateJson(newJsonStr);
+
+  // Sync human-readable sheets
+  syncReadableTabs(ss, state);
+}
+
+function readTabJson(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() === 0) return '';
+  var values = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues();
+  return values.map(function(row) { return row[0] || ''; }).join('');
+}
+
+function readTabSummary(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() === 0) return '';
+  return String(sheet.getRange(1, 2).getValue() || '');
+}
+
+function readBackupMeta(ss, sheetName, label) {
+  var raw = readTabJson(ss, sheetName);
+  if (!raw) return { exists: false, label: label, summary: 'Empty', done: 0, total: 0 };
+  var summary = readTabSummary(ss, sheetName);
+  var counts = countDoorsFromState(JSON.parse(raw));
+  return {
+    exists: true,
+    label: label,
+    summary: summary || 'Saved',
+    done: counts.done,
+    total: counts.total
+  };
+}
+
+function writeTabJson(ss, sheetName, jsonStr, summaryText) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+  sheet.clearContents();
+  var chunks = [];
+  for (var i = 0; i < jsonStr.length; i += CHUNK_SIZE) {
+    chunks.push([jsonStr.slice(i, i + CHUNK_SIZE)]);
+  }
+  if (chunks.length > 0) {
+    sheet.getRange(1, 1, chunks.length, 1).setValues(chunks);
+  }
+  if (summaryText) {
+    sheet.getRange(1, 2).setValue(summaryText);
+  }
+}
+
+function buildSummaryLabel(tag, jsonStr, stateObj) {
+  try {
+    var st = stateObj || JSON.parse(jsonStr);
+    var c = countDoorsFromState(st);
+    var ts = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss') + ' IST';
+    return tag + ' | ' + ts + ' | ' + c.done + '/' + c.total + ' Done';
+  } catch (e) {
+    return tag + ' | ' + new Date().toISOString();
+  }
+}
+
+function countDoorsFromState(state) {
+  var total = 0, done = 0;
+  if (!state || !state.floors) return { total: 0, done: 0 };
+  for (var f = 1; f <= 22; f++) {
+    var fl = state.floors[f];
+    if (!fl || !fl.flats) continue;
+    var isJodi = Boolean(fl.isJodi);
+    for (var n = 1; n <= 6; n++) {
+      if (isJodi && n === 4) {
+        var f4d = fl.flats[4] ? fl.flats[4].doors : [];
+        if (f4d[1]) { total++; if (isDoorDone(f4d[1])) done++; }
+        if (f4d[2]) { total++; if (isDoorDone(f4d[2])) done++; }
+        if (f4d[3]) { total++; if (isDoorDone(f4d[3])) done++; }
+        continue;
+      }
+      var doors = fl.flats[n] ? fl.flats[n].doors : [];
+      for (var i = 0; i < doors.length; i++) {
+        total++;
+        if (isDoorDone(doors[i])) done++;
+      }
+    }
+  }
+  return { total: total, done: done };
+}
+
+function isDoorDone(d) {
+  return typeof d.done === 'boolean' ? d.done : Boolean(d.hung && d.handle && d.lock && d.stopper);
+}
+
+function readCachedStateJson() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var countStr = cache.get(CACHE_KEY_PREFIX + 'count');
+    if (!countStr) return '';
+    var count = Number(countStr);
+    if (!count || count < 1) return '';
+    var keys = [];
+    for (var i = 0; i < count; i++) keys.push(CACHE_KEY_PREFIX + i);
+    var map = cache.getAll(keys);
+    var out = '';
+    for (var j = 0; j < count; j++) {
+      if (!map[keys[j]]) return '';
+      out += map[keys[j]];
+    }
+    return out;
+  } catch (e) {
+    return '';
+  }
+}
+
+function writeCachedStateJson(jsonStr) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var chunkLen = 85000;
+    var count = Math.ceil(jsonStr.length / chunkLen);
+    var entries = {};
+    entries[CACHE_KEY_PREFIX + 'count'] = String(count);
+    for (var i = 0; i < count; i++) {
+      entries[CACHE_KEY_PREFIX + i] = jsonStr.slice(i * chunkLen, (i + 1) * chunkLen);
+    }
+    cache.putAll(entries, CACHE_TTL_SEC);
+  } catch (e) {}
+}
+
+function syncReadableTabs(ss, state) {
+  var subMap = {};
+  var subCounts = {};
+  var subs = Array.isArray(state.subcontractors) ? state.subcontractors : [];
+  subs.forEach(function(s) {
+    subMap[s.id] = s.name;
+    subCounts[s.id] = 0;
+  });
+
+  var doorsRows = [['Floor', 'Flat', 'Door', 'Type', 'Status', 'Subcontractor', 'Date']];
+  var jodiRows = [['Floor', 'Is Jodi (3+4)', 'Total Doors', 'Completed', 'Remaining']];
+
+  if (state.floors) {
+    var floorNums = Object.keys(state.floors).map(Number).sort(function(a, b) { return a - b; });
+    floorNums.forEach(function(f) {
+      var floorObj = state.floors[f];
+      var isJodi = Boolean(floorObj.isJodi);
+      var floorTotal = 0;
+      var floorDone = 0;
+
+      var processFlat = function(flatLabel, doors, customLabels) {
+        doors.forEach(function(d, idx) {
+          var done = isDoorDone(d);
+          floorTotal++;
+          if (done) {
+            floorDone++;
+            if (d.subcontractorId && subCounts[d.subcontractorId] !== undefined) {
+              subCounts[d.subcontractorId]++;
+            }
+          }
+          doorsRows.push([
+            f,
+            flatLabel,
+            customLabels ? customLabels[idx] : d.label,
+            d.type || '',
+            done ? 'Done' : 'Pending',
+            d.subcontractorId ? (subMap[d.subcontractorId] || d.subcontractorId) : '',
+            d.date || ''
+          ]);
+        });
+      };
+
+      [1, 2].forEach(function(n) { processFlat(String(f * 100 + n), floorObj.flats[n].doors); });
+
+      if (isJodi) {
+        var f3 = floorObj.flats[3].doors;
+        var f4 = floorObj.flats[4].doors;
+        var jodiDoors = [f3[0], f3[1], f4[1], f3[2], f3[3], f4[2], f4[3]];
+        var jodiLabels = ['Main Door', 'Bedroom 1', 'Bedroom 2', 'Bathroom 1', 'Bathroom 2', 'Bathroom 3', 'Bathroom 4'];
+        processFlat((f * 100 + 3) + '+' + (f * 100 + 4) + ' Jodi', jodiDoors, jodiLabels);
+      } else {
+        [3, 4].forEach(function(n) { processFlat(String(f * 100 + n), floorObj.flats[n].doors); });
+      }
+
+      [5, 6].forEach(function(n) { processFlat(String(f * 100 + n), floorObj.flats[n].doors); });
+      jodiRows.push([f, isJodi ? 'Yes' : 'No', floorTotal, floorDone, floorTotal - floorDone]);
+    });
+  }
+
+  var subRows = [['ID', 'Name', 'Phone', 'Note', 'Completed Doors']];
+  subs.forEach(function(s) {
+    subRows.push([s.id, s.name, s.phone || '', s.note || '', subCounts[s.id] || 0]);
+  });
+
+  writeTable(ss, 'DoorsLog', doorsRows);
+  writeTable(ss, 'FloorsJodi', jodiRows);
+  writeTable(ss, 'Subcontractors', subRows);
+}
+
+function writeTable(ss, sheetName, rows) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+  sheet.clearContents();
+  if (rows.length > 0) {
+    sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+    sheet.getRange(1, 1, 1, rows[0].length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+}
+
+function sendOutput(e, obj) {
+  var json = JSON.stringify(obj);
+  if (e && e.parameter && e.parameter.callback) {
+    return ContentService
+      .createTextOutput(e.parameter.callback + '(' + json + ')')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService
+    .createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}

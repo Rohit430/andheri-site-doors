@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-05-01" />
+  <meta name="app-build" content="2026-12-07-01" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,13 +12,28 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <title>Andheri Site (Doors) — 3D & 2D Building Door Tracker</title>
+
+  <!-- Start Google Sheets fetch immediately in parallel before heavy CDN scripts load -->
+  <script>
+    window.__ANDHERI_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwx2NOovGVswgqQaGL9J5Wt5ZQc2PIOk3joP-HrV43pfBQr58wLn7FmkOsHt2Htcq4v3A/exec';
+    window.__earlySheetPromise = null;
+    try {
+      window.__earlySheetPromise = fetch(window.__ANDHERI_SHEET_URL + '?t=' + Date.now(), {
+        method: 'GET',
+        redirect: 'follow',
+        cache: 'no-store'
+      }).then(function(r) { return r.text(); }).catch(function() { return null; });
+    } catch (_) {}
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Three.js r128 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Three.js r128 (deferred so 2D Floor Plan & Sheet data render first without waiting for WebGL) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -693,13 +708,13 @@
     </div>
   </div>
 
-  <!-- ==================== DOOR RATES SETTINGS MODAL ==================== -->
+  <!-- ==================== DOOR RATES & BACKUPS MODAL ==================== -->
   <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="closeSettingsModal()">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-black text-slate-900">⚙️ Door Rate Settings</h3>
-          <p class="text-xs text-slate-500">Set per-door rate (₹) for automatic payment calculation</p>
+          <h3 class="text-base font-black text-slate-900">⚙️ Door Rates &amp; Backups</h3>
+          <p class="text-xs text-slate-500">Per-door rates (₹) &amp; 3-version DB backup safety</p>
         </div>
         <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
       </div>
@@ -720,6 +735,18 @@
       <div class="flex gap-2">
         <button onclick="closeSettingsModal()" class="flex-1 h-11 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Cancel</button>
         <button onclick="saveDoorRates()" class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Save Rates</button>
+      </div>
+
+      <!-- 2-Stage DB Backup Versions (New/edit, Old, Old Old) -->
+      <div class="pt-3 border-t border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h4 class="text-xs font-black uppercase tracking-wide text-slate-800">🛡️ 2-Stage DB Backups (3 Versions)</h4>
+            <p id="backup-source-hint" class="text-[11px] font-semibold text-slate-500">Auto-saves previous snapshots before every edit</p>
+          </div>
+          <button type="button" onclick="copyAppsScriptCode()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-extrabold text-slate-700 shrink-0" title="Copy updated Code.gs for Google Sheets">📋 Code.gs</button>
+        </div>
+        <div id="backup-versions-list" class="space-y-2"></div>
       </div>
     </div>
   </div>
@@ -848,10 +875,111 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. GOOGLE APPS SCRIPT CLOUD SYNC (100% CLOUD-ONLY — ZERO LOCALSTORAGE)
+    // 1. GOOGLE APPS SCRIPT CLOUD SYNC + INSTANT CACHE + 2-STAGE BACKUP RING
     // =========================================================================
-    const SHEET_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwx2NOovGVswgqQaGL9J5Wt5ZQc2PIOk3joP-HrV43pfBQr58wLn7FmkOsHt2Htcq4v3A/exec';
+    const SHEET_WEB_APP_URL = window.__ANDHERI_SHEET_URL || 'https://script.google.com/macros/s/AKfycbwx2NOovGVswgqQaGL9J5Wt5ZQc2PIOk3joP-HrV43pfBQr58wLn7FmkOsHt2Htcq4v3A/exec';
+    const CACHE_STATE_KEY = 'andheri_doors_cache_v1';
+    const BACKUP_RING_KEY = 'andheri_doors_backups_v1';
     let hasUnsyncedChanges = false;
+    let _hydratedFromCache = false;
+    let _serverBackupsMeta = null;
+
+    function getStateQuickCounts(stObj) {
+      let total = 0, done = 0;
+      if (!stObj || !stObj.floors) return { total: 0, done: 0 };
+      for (let f = 1; f <= 22; f++) {
+        const fl = stObj.floors[f];
+        if (!fl || !fl.flats) continue;
+        const isJodi = Boolean(fl.isJodi);
+        for (let n = 1; n <= 6; n++) {
+          if (isJodi && n === 4) {
+            const d4 = fl.flats[4] ? fl.flats[4].doors : [];
+            [1, 2, 3].forEach(function(idx) {
+              if (d4[idx]) { total++; if (d4[idx].done) done++; }
+            });
+            continue;
+          }
+          const doors = fl.flats[n] ? fl.flats[n].doors : [];
+          for (let i = 0; i < doors.length; i++) {
+            total++;
+            if (doors[i].done) done++;
+          }
+        }
+      }
+      return { total: total, done: done };
+    }
+
+    function saveStateCacheOnly(stObj) {
+      try {
+        window.localStorage.setItem(CACHE_STATE_KEY, JSON.stringify(stObj));
+      } catch (_) {}
+    }
+
+    function readBackupRing() {
+      try {
+        const raw = window.localStorage.getItem(BACKUP_RING_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_) {}
+      return { newEdit: null, old: null, oldOld: null };
+    }
+
+    function writeBackupRing(ring) {
+      try {
+        window.localStorage.setItem(BACKUP_RING_KEY, JSON.stringify(ring));
+      } catch (_) {}
+    }
+
+    function makeBackupEntry(label, jsonStr, stObj) {
+      const c = getStateQuickCounts(stObj);
+      return {
+        label: label,
+        savedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        done: c.done,
+        total: c.total,
+        json: jsonStr
+      };
+    }
+
+    // 2-stage local ring rotation: New/edit -> Old, Old -> Old Old BEFORE modifying
+    function recordTwoStageBackup(nextStateObj) {
+      try {
+        const nextJson = JSON.stringify(nextStateObj);
+        const ring = readBackupRing();
+        if (ring.newEdit && ring.newEdit.json === nextJson) return;
+        if (ring.newEdit) {
+          if (ring.old) {
+            ring.oldOld = Object.assign({}, ring.old, { label: 'Old Old' });
+          }
+          ring.old = Object.assign({}, ring.newEdit, { label: 'Old' });
+        }
+        ring.newEdit = makeBackupEntry('New / Edit', nextJson, nextStateObj);
+        writeBackupRing(ring);
+        saveStateCacheOnly(nextStateObj);
+      } catch (_) {}
+    }
+
+    function hydrateCachedStateOnBoot() {
+      try {
+        const raw = window.localStorage.getItem(CACHE_STATE_KEY);
+        if (!raw) return false;
+        const parsed = repairAndParseJSON(raw);
+        if (parsed && parsed.floors) {
+          state = normalizeStateData(parsed);
+          _lastAndheriSnap = JSON.stringify(state);
+          _hydratedFromCache = true;
+          const ring = readBackupRing();
+          if (!ring.newEdit) {
+            ring.newEdit = makeBackupEntry('New / Edit', _lastAndheriSnap, state);
+            writeBackupRing(ring);
+          }
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
 
     window.addEventListener('beforeunload', function(e) {
       if (hasUnsyncedChanges) {
@@ -921,13 +1049,21 @@
 
       let data = null;
       try {
-        const sep = SHEET_WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
-        const res = await fetch(SHEET_WEB_APP_URL + sep + 't=' + Date.now(), {
-          method: 'GET',
-          redirect: 'follow',
-          cache: 'no-store'
-        });
-        const text = await res.text();
+        let text = null;
+        if (window.__earlySheetPromise) {
+          const p = window.__earlySheetPromise;
+          window.__earlySheetPromise = null;
+          text = await p;
+        }
+        if (!text) {
+          const sep = SHEET_WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
+          const res = await fetch(SHEET_WEB_APP_URL + sep + 't=' + Date.now(), {
+            method: 'GET',
+            redirect: 'follow',
+            cache: 'no-store'
+          });
+          text = await res.text();
+        }
         if (text.trim().startsWith('<')) {
           throw new Error('Apps Script returned HTML login page.');
         }
@@ -958,7 +1094,7 @@
         const incomingDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), normalizedIncoming).done;
         const currentDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), state).done;
 
-        if (incomingDone === 0 && currentDone > 0) {
+        if (!_hydratedFromCache && incomingDone === 0 && currentDone > 0) {
           setSyncStatus('synced');
           pushToGoogleSheet(true);
           return true;
@@ -970,6 +1106,8 @@
         }
 
         const nextSnap = JSON.stringify(normalizedIncoming);
+        recordTwoStageBackup(normalizedIncoming);
+
         if (silent && _lastAndheriSnap && nextSnap === _lastAndheriSnap) {
           setSyncStatus('synced');
           return true;
@@ -990,6 +1128,7 @@
     async function pushToGoogleSheet(silent) {
       if (!SHEET_WEB_APP_URL) return false;
       setSyncStatus('syncing');
+      recordTwoStageBackup(state);
       const bodyStr = JSON.stringify({ state: state });
 
       try {
@@ -1003,6 +1142,8 @@
         if (text && !text.trim().startsWith('<')) {
           const data = JSON.parse(text);
           if (data.status === 'ok') {
+            _lastAndheriSnap = JSON.stringify(state);
+            saveStateCacheOnly(state);
             setSyncStatus('synced');
             if (!silent) showToast('Synced to Google Sheets');
             return true;
@@ -1019,6 +1160,8 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
         });
+        _lastAndheriSnap = JSON.stringify(state);
+        saveStateCacheOnly(state);
         setSyncStatus('synced');
         if (!silent) showToast('Saved to Google Sheets');
         return true;
@@ -1346,6 +1489,7 @@
 
     function saveState() {
       setSyncStatus('syncing');
+      saveStateCacheOnly(state);
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(function() {
         pushToGoogleSheet(true);
@@ -1552,6 +1696,7 @@
         towerHighlightedFloor = activeFloor;
         renderFloorsTab();
         updateTowerSelectionUI();
+        initTower3D();
         resizeTower3D();
         buildTower3D();
       } else if (tab === 'calendar') {
@@ -1613,6 +1758,7 @@
         render2DSVG();
       } else {
         setTimeout(function() {
+          initWalk3D();
           resizeWalk3D();
           buildWalk3DFloor();
           setCutawayPreset('3d');
@@ -1915,7 +2061,7 @@
     let wDoorAnims = [];
     let wActiveRoomDoorsGroup = null;
     let wSpherical = { radius: 22, theta: 0.48, phi: 0.88 };
-    let wTarget = new THREE.Vector3(0, 0.8, 0);
+    let wTarget = null;
     let wPointer = { down: false, moved: false, x: 0, y: 0, pinchDist: 0 };
 
     function makeSpriteLabel(text, bgHex, textColor) {
@@ -1945,8 +2091,13 @@
     }
 
     function initWalk3D() {
+      if (typeof THREE === 'undefined') {
+        setTimeout(function() { if (walkMode !== '2d') { initWalk3D(); resizeWalk3D(); buildWalk3DFloor(); } }, 250);
+        return;
+      }
       const wrap = document.getElementById('walk-3d-canvas-wrap');
       if (!wrap || wRenderer) return;
+      if (!wTarget) wTarget = new THREE.Vector3(0, 0.8, 0);
 
       wScene = new THREE.Scene();
       wCamera = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 200);
@@ -2079,6 +2230,7 @@
       } else {
         wSpherical = { radius: 22, theta: 0.48, phi: 0.88 };
       }
+      if (!wTarget) return;
       wTarget.set(0, 0.8, 0);
       updateWalk3DCamera();
     }
@@ -2185,6 +2337,7 @@
       }
       const pill = document.getElementById('active-3d-room-pill');
       if (pill) pill.classList.add('hidden');
+      if (!wTarget) return;
       wTarget.set(0, 0.8, 0);
       wSpherical.radius = 22;
       updateWalk3DCamera();
@@ -2386,12 +2539,17 @@
     let tScene, tCamera, tRenderer, tTowerGroup;
     let tFloorMeshes = [];
     let tSpherical = { radius: 26, theta: 0.65, phi: 1.05 };
-    let tTarget = new THREE.Vector3(0, 7.5, 0);
+    let tTarget = null;
     let tPointer = { down: false, moved: false, x: 0, y: 0, pinchDist: 0 };
 
     function initTower3D() {
+      if (typeof THREE === 'undefined') {
+        setTimeout(function() { if (activeTab === 'floors') { initTower3D(); resizeTower3D(); buildTower3D(); } }, 250);
+        return;
+      }
       const wrap = document.getElementById('tower-3d-canvas-wrap');
       if (!wrap || tRenderer) return;
+      if (!tTarget) tTarget = new THREE.Vector3(0, 7.5, 0);
 
       tScene = new THREE.Scene();
       tCamera = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 200);
@@ -2478,6 +2636,7 @@
     }
 
     function setTowerPreset(preset) {
+      if (!tTarget) return;
       if (preset === 'focus') {
         tSpherical.radius = 15;
         tTarget.set(0, (towerHighlightedFloor - 1) * 0.68 + 0.5, 0);
@@ -3255,6 +3414,8 @@
       document.getElementById('rate-main-in').value = rates.main || 0;
       document.getElementById('rate-bedroom-in').value = rates.bedroom || 0;
       document.getElementById('rate-bathroom-in').value = rates.bathroom || 0;
+      renderBackupVersionsList();
+      fetchServerBackupMeta();
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
@@ -3268,6 +3429,121 @@
       closeSettingsModal();
       refreshAll();
       showToast('Door rates updated');
+    }
+
+    function renderBackupVersionsList() {
+      const wrap = document.getElementById('backup-versions-list');
+      const hint = document.getElementById('backup-source-hint');
+      if (!wrap) return;
+      const ring = readBackupRing();
+      const srv = _serverBackupsMeta;
+      if (hint) {
+        hint.textContent = srv
+          ? 'Google Sheet tabs active: AppState, Backup_Old, Backup_Old_Old'
+          : 'Local 3-stage ring active (paste Code.gs for Sheet tabs too)';
+      }
+
+      const defs = [
+        { key: 'newEdit', title: '1. New / Edit (Current)', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', canRestore: false },
+        { key: 'old', title: '2. Old (Previous Save)', badge: 'bg-amber-50 text-amber-700 border-amber-200', canRestore: true },
+        { key: 'oldOld', title: '3. Old Old (2 Saves Ago)', badge: 'bg-slate-100 text-slate-700 border-slate-200', canRestore: true }
+      ];
+
+      wrap.innerHTML = defs.map(function(d) {
+        const srvSlot = srv && srv[d.key];
+        const locSlot = ring[d.key];
+        const exists = (srvSlot && srvSlot.exists) || Boolean(locSlot && locSlot.json);
+        const subText = srvSlot && srvSlot.exists
+          ? srvSlot.summary
+          : (locSlot ? `${locSlot.savedAt} • ${locSlot.done}/${locSlot.total} Done` : 'No previous snapshot recorded yet');
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${d.badge}">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate">${d.title}</div>
+              <div class="text-[11px] font-semibold opacity-80 truncate">${subText}</div>
+            </div>
+            ${d.canRestore && exists
+              ? `<button type="button" onclick="restoreBackupVersion('${d.key}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-[11px] font-extrabold shadow-xs shrink-0 active:scale-95">Restore</button>`
+              : `<span class="text-[10px] font-extrabold uppercase opacity-70 shrink-0">${exists ? 'Saved' : 'Empty'}</span>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchServerBackupMeta() {
+      if (!SHEET_WEB_APP_URL) return;
+      try {
+        const sep = SHEET_WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
+        const res = await fetch(SHEET_WEB_APP_URL + sep + 'action=backups&t=' + Date.now(), { redirect: 'follow', cache: 'no-store' });
+        const txt = await res.text();
+        if (txt && !txt.trim().startsWith('<')) {
+          const data = JSON.parse(txt);
+          if (data && data.status === 'ok' && data.backups) {
+            _serverBackupsMeta = data.backups;
+            renderBackupVersionsList();
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function restoreBackupVersion(slot) {
+      const label = slot === 'oldOld' ? 'Old Old' : 'Old';
+      if (!confirm('Restore database to the "' + label + '" backup version?\n\nYour current New/Edit data will automatically move to Old before restoring.')) return;
+
+      // Prefer server Sheet backup tab if available
+      if (_serverBackupsMeta && _serverBackupsMeta[slot] && _serverBackupsMeta[slot].exists) {
+        try {
+          setSyncStatus('syncing');
+          const res = await fetch(SHEET_WEB_APP_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'restore', slot: slot })
+          });
+          const data = JSON.parse(await res.text());
+          if (data && data.status === 'ok' && data.state) {
+            recordTwoStageBackup(normalizeStateData(data.state));
+            state = normalizeStateData(data.state);
+            _lastAndheriSnap = JSON.stringify(state);
+            saveStateCacheOnly(state);
+            setSyncStatus('synced');
+            refreshAll();
+            fetchServerBackupMeta();
+            renderBackupVersionsList();
+            showToast('Restored "' + label + '" from Google Sheet');
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // Local ring restore + push to Sheet
+      const ring = readBackupRing();
+      const chosen = ring[slot];
+      if (!chosen || !chosen.json) {
+        showToast('No snapshot found for ' + label);
+        return;
+      }
+      const restored = normalizeStateData(repairAndParseJSON(chosen.json));
+      state = restored;
+      saveState();
+      refreshAll();
+      renderBackupVersionsList();
+      showToast('Restored "' + label + '" backup');
+    }
+
+    async function copyAppsScriptCode() {
+      try {
+        const res = await fetch('./Code.gs?_v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Failed to load Code.gs');
+        const code = await res.text();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          showToast('Code.gs copied! Paste in Extensions → Apps Script');
+          return;
+        }
+      } catch (_) {}
+      showToast('Open Code.gs from the repo to paste into Apps Script');
     }
 
     function openPaymentModal() {
@@ -4210,11 +4486,12 @@
       window.visualViewport.addEventListener('scroll', updateViewportLayout);
     }
 
-    window.onload = function() {
+    document.addEventListener('DOMContentLoaded', function() {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const _hadController = Boolean(navigator.serviceWorker.controller);
         let _reloadedForSw = false;
         navigator.serviceWorker.addEventListener('controllerchange', function() {
-          if (_reloadedForSw || isAndheriBusyEditing() || hasUnsyncedChanges) return;
+          if (!_hadController || _reloadedForSw || isAndheriBusyEditing() || hasUnsyncedChanges) return;
           _reloadedForSw = true;
           window.location.reload();
         });
@@ -4223,10 +4500,9 @@
           reg.update().catch(function() {});
         }).catch(function() {});
       }
+      hydrateCachedStateOnBoot();
       updateAndheriInstallBtn();
       updateViewportLayout();
-      initWalk3D();
-      initTower3D();
       setWalkMode('2d');
       switchTab('walk');
       updateHeader();
@@ -4246,7 +4522,7 @@
           checkAndheriAppUpdate();
         }
       }, 25000);
-    };
+    });
   </script>
 </body>
 </html>
