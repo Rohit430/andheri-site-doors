@@ -114,10 +114,13 @@ function doPost(e) {
       if (secret && String(payload.secret || '') !== secret) {
         return sendOutput(e, { status: 'error', message: 'Unauthorized' });
       }
+      if (payload.allKinds) {
+        return sendOutput(e, { status: 'ok', results: sendAllAndheriSamples(ss) });
+      }
       var res = dispatchAndheriPush(
         ss,
-        payload.title || 'Andheri Site (Doors) — Test Alert',
-        payload.body || 'Sample test notification: Andheri Doors background alerts are active.',
+        payload.title || 'Andheri Doors Alerts Active',
+        payload.body || 'Door progress and subcontractor payment alerts are ready.',
         'andheri-sample-' + Date.now()
       );
       return sendOutput(e, { status: 'ok', result: res });
@@ -157,9 +160,9 @@ function doPost(e) {
   if (pushInfo) {
     try {
       if (pushInfo.nDone !== pushInfo.pDone) {
-        dispatchAndheriPush(ss, 'Andheri Doors Updated', pushInfo.nDone + ' doors marked complete.', 'andheri-doors');
+        dispatchAndheriPush(ss, 'Doors Progress Updated', pushInfo.nDone + ' doors now marked complete across 22 floors.', 'andheri-doors');
       } else if (pushInfo.nPay > pushInfo.pPay && pushInfo.lastPayAmount > 0) {
-        dispatchAndheriPush(ss, 'Andheri Payment Logged', 'Payment ₹' + pushInfo.lastPayAmount, 'andheri-pay');
+        dispatchAndheriPush(ss, 'Subcontractor Payment: ₹' + pushInfo.lastPayAmount, 'New payout recorded in Andheri Doors.', 'andheri-pay');
       }
     } catch (_) {}
   }
@@ -505,14 +508,18 @@ function dispatchAndheriPush(ss, title, body, tag) {
   }
 }
 
+function sendAllAndheriSamples(ss) {
+  var ts = Date.now();
+  return [
+    dispatchAndheriPush(ss, 'Doors Progress Updated', '215 of 652 doors marked complete across 22 floors.', 'andheri-sample-doors-' + ts),
+    dispatchAndheriPush(ss, 'Subcontractor Payment: ₹15,000', 'Payout recorded in Andheri Doors ledger.', 'andheri-sample-pay-' + ts),
+    dispatchAndheriPush(ss, 'In-House Attendance Synced', 'Karigar wages & bhada updated from Hajiri.', 'andheri-sample-hj-' + ts)
+  ];
+}
+
 function sendSampleNotification() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var res = dispatchAndheriPush(
-    ss,
-    'Andheri Site (Doors) — Test Alert',
-    'Sample test notification: Andheri Doors background alerts are active.',
-    'andheri-sample-' + Date.now()
-  );
+  var res = sendAllAndheriSamples(ss);
   Logger.log(JSON.stringify(res));
   return res;
 }
