@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-07" />
+  <meta name="app-build" content="2026-12-07-08" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -204,12 +204,15 @@
               <button onclick="changeFloor(1)" class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700 active:scale-95">▶</button>
             </div>
 
-            <!-- Jodi 3+4 Toggle + Bulk Assign -->
-            <div class="flex items-center gap-2">
+            <!-- Jodi 3+4 Toggle + Floor Lock + Bulk Assign -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <label class="flex items-center gap-2 px-3 py-1.5 md:py-2 rounded-xl bg-indigo-50/80 border border-indigo-200 cursor-pointer select-none">
                 <span class="text-xs md:text-sm font-extrabold text-indigo-900">Jodi 3+4</span>
                 <input type="checkbox" id="walk-jodi-toggle" onchange="toggleJodiFloor(activeFloor, this.checked)" class="w-4 h-4 rounded text-indigo-600">
               </label>
+              <button type="button" id="walk-lock-btn" onclick="toggleFloorLock(activeFloor)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs md:text-sm font-extrabold active:scale-95 transition-colors" title="Lock completed floor against accidental changes">
+                🔓 Lock
+              </button>
               <button onclick="openBulkModal()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs md:text-sm font-extrabold active:scale-95">
                 ⚡ Bulk
               </button>
@@ -474,6 +477,9 @@
             <div id="sum-worker-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
           </div>
         </div>
+
+        <!-- Pending Snags Filter View (Flat Tags & Remarks) -->
+        <div id="sum-snags-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-3"></div>
 
         <!-- Hajiri In-House Wage Cost Comparison -->
         <div id="sum-hajiri-cost-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-3"></div>
@@ -900,7 +906,7 @@
     const HAJIRI_MULT_MAP = { H: 0.5, P: 1.0, P15: 1.5, PP: 2.0, X: 0.0 };
     const HAJIRI_STATUS_TEXT = { H: 'Half (½)', P: 'Present (P)', P15: '1.5x (P½)', PP: 'Double (PP)', X: 'Absent' };
     let hajiriWorkersData = [];
-    const ANDHERI_VAPID_PUBLIC_KEY = '';
+    const ANDHERI_VAPID_PUBLIC_KEY = 'BNv4TMQVcWGIA6yGhj1N-C6Ry4ZoTbnj5nHq75HHOpKltqbwDZEvIjqJoYubuCMaKjD_VeHjE2mwBbNueDt_Hv4';
     let _hasAndheriBaseline = false;
     let _hasAndheriHajiriBaseline = false;
     let _hajiriExtStatus = 'loading';
@@ -1966,6 +1972,7 @@
           loaded.floors[f] = getBase().floors[f];
           continue;
         }
+        loaded.floors[f].isLocked = Boolean(loaded.floors[f].isLocked);
         for (let n = 1; n <= 6; n++) {
           const fl = loaded.floors[f].flats[n];
           if (!fl || !Array.isArray(fl.doors)) {
@@ -2237,6 +2244,11 @@
     function changeFloor(delta) { selectFloor(activeFloor + delta); }
 
     function toggleJodiFloor(floor, checked) {
+      if (state.floors[floor] && state.floors[floor].isLocked) {
+        document.getElementById('walk-jodi-toggle').checked = Boolean(state.floors[floor].isJodi);
+        showToast(`Floor ${floor} is locked — unlock on Floor Plan first`);
+        return;
+      }
       state.floors[floor].isJodi = checked;
       zoom2DFlat('lobby');
       active3DFlatKey = null;
@@ -2252,9 +2264,22 @@
       showToast(checked ? `Floor ${floor}: Jodi active — numbered ${floor}01 to ${floor}05` : `Floor ${floor}: Split — numbered ${floor}01 to ${floor}06`);
     }
 
+    function toggleFloorLock(floor) {
+      const fObj = state.floors[floor];
+      if (!fObj) return;
+      fObj.isLocked = !fObj.isLocked;
+      saveState();
+      updateHeader();
+      renderWalkTab();
+      if (drawerCtx && drawerCtx.floor === floor) renderDoorDrawer();
+      showToast(fObj.isLocked ? `🔒 Floor ${floor} locked against accidental edits` : `🔓 Floor ${floor} unlocked`);
+    }
+
     function updateHeader() {
       const allStats = computeStats(null);
-      document.getElementById('hdr-floor-pill').textContent = `F${activeFloor}${state.floors[activeFloor].isJodi ? ' • Jodi' : ''}`;
+      const isJodi = state.floors[activeFloor].isJodi;
+      const isLocked = state.floors[activeFloor].isLocked;
+      document.getElementById('hdr-floor-pill').textContent = `F${activeFloor}${isJodi ? ' • Jodi' : ''}${isLocked ? ' • 🔒' : ''}`;
       document.getElementById('hdr-progress-text').textContent = `${allStats.done} / ${allStats.total} Doors Done (${allStats.pct}%)`;
     }
 
@@ -2300,6 +2325,14 @@
       }
       sel.value = activeFloor;
       document.getElementById('walk-jodi-toggle').checked = Boolean(state.floors[activeFloor].isJodi);
+      const lockBtn = document.getElementById('walk-lock-btn');
+      if (lockBtn) {
+        const isLocked = Boolean(state.floors[activeFloor].isLocked);
+        lockBtn.textContent = isLocked ? '🔒 Locked' : '🔓 Lock';
+        lockBtn.className = isLocked
+          ? 'px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs md:text-sm font-extrabold active:scale-95 transition-colors'
+          : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs md:text-sm font-extrabold active:scale-95 transition-colors';
+      }
 
       const units = getFloorUnits(activeFloor);
       const pillsEl = document.getElementById('quick-walk-pills');
@@ -3359,8 +3392,9 @@
       const door = u.doors[drawerCtx.doorIdx] || u.doors[0];
       const doorLabel = u.doorLabels[drawerCtx.doorIdx] || door.label;
       const done = isDoorDone(door);
+      const isFloorLocked = Boolean(state.floors[drawerCtx.floor] && state.floors[drawerCtx.floor].isLocked);
 
-      document.getElementById('drawer-flat-badge').textContent = `Floor ${drawerCtx.floor} • ${u.title}`;
+      document.getElementById('drawer-flat-badge').textContent = `Floor ${drawerCtx.floor} • ${u.title}${isFloorLocked ? ' • 🔒 LOCKED' : ''}`;
       document.getElementById('drawer-door-title').textContent = doorLabel;
 
       document.getElementById('drawer-door-pills').innerHTML = u.doors.map(function(d, idx) {
@@ -3379,19 +3413,25 @@
       const card = document.getElementById('drawer-status-card');
       const stText = document.getElementById('drawer-status-text');
       const stBtn = document.getElementById('drawer-status-btn');
+      const isLocked = Boolean(state.floors[drawerCtx.floor] && state.floors[drawerCtx.floor].isLocked);
       if (done) {
         card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center justify-between gap-3 transition-colors';
-        stText.textContent = '✓ Completed';
+        stText.textContent = isLocked ? '✓ Completed (🔒 Floor Locked)' : '✓ Completed';
         stText.className = 'text-base font-black text-emerald-700 mt-0.5';
-        stBtn.textContent = 'Set Pending';
+        stBtn.textContent = isLocked ? '🔒 Locked' : 'Set Pending';
         stBtn.className = 'px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-extrabold text-xs shadow-xs active:scale-95';
       } else {
         card.className = 'rounded-2xl border border-slate-200 bg-slate-50/80 p-4 flex items-center justify-between gap-3 transition-colors';
-        stText.textContent = 'Pending';
+        stText.textContent = isLocked ? 'Pending (🔒 Floor Locked)' : 'Pending';
         stText.className = 'text-base font-black text-slate-700 mt-0.5';
-        stBtn.textContent = '✓ Mark Done';
-        stBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs active:scale-95';
+        stBtn.textContent = isLocked ? '🔒 Locked' : '✓ Mark Done';
+        stBtn.className = isLocked
+          ? 'px-4 py-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs shadow-xs active:scale-95'
+          : 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs active:scale-95';
       }
+      document.getElementById('drawer-sub-select').disabled = isLocked;
+      document.getElementById('drawer-date-input').disabled = isLocked;
+      document.getElementById('drawer-remark-input').disabled = isLocked;
 
       const subSel = document.getElementById('drawer-sub-select');
       subSel.innerHTML = '<option value="">— Unassigned —</option>' +
@@ -3426,8 +3466,16 @@
       document.getElementById('drawer-remark-input').value = remark;
     }
 
+    function isFloorLockedGuard(floor) {
+      if (state.floors[floor] && state.floors[floor].isLocked) {
+        showToast(`🔒 Floor ${floor} is locked — unlock on Floor Plan to edit`);
+        return true;
+      }
+      return false;
+    }
+
     function toggleDrawerDoorDone() {
-      if (!drawerCtx) return;
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
       const nextDone = !isDoorDone(door);
@@ -3440,7 +3488,7 @@
     }
 
     function updateDoorMeta() {
-      if (!drawerCtx) return;
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
       door.subcontractorId = document.getElementById('drawer-sub-select').value;
@@ -3451,7 +3499,7 @@
     }
 
     function toggleFlatTag(tag) {
-      if (!drawerCtx) return;
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const unitIdx = drawerCtx.unitKey === '3+4' ? 3 : Number(drawerCtx.unitKey);
       const fl = state.floors[drawerCtx.floor].flats[unitIdx];
       fl.tags = fl.tags || [];
@@ -3463,7 +3511,7 @@
     }
 
     function updateFlatRemark() {
-      if (!drawerCtx) return;
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const unitIdx = drawerCtx.unitKey === '3+4' ? 3 : Number(drawerCtx.unitKey);
       state.floors[drawerCtx.floor].flats[unitIdx].remark = document.getElementById('drawer-remark-input').value;
       saveState();
@@ -3602,7 +3650,102 @@
         `;
       }).join('');
 
+      renderSummarySnagsPanel();
       renderSummaryHajiriCost(s);
+    }
+
+    let snagFilterTag = 'ALL';
+
+    function setSnagFilterTag(tag) {
+      snagFilterTag = tag;
+      renderSummarySnagsPanel();
+    }
+
+    function jumpToFlatSnag(floor, unitKey) {
+      selectFloor(floor);
+      switchTab('walk');
+      if (walkMode === '2d') zoom2DFlat(unitKey);
+      else select3DRoom(unitKey);
+      openDoorDrawer(floor, unitKey, 0);
+    }
+
+    function renderSummarySnagsPanel() {
+      const wrap = document.getElementById('sum-snags-wrap');
+      if (!wrap) return;
+      const allSnags = [];
+      const tagCounts = { ALL: 0 };
+      QUICK_TAGS.forEach(function(t) { tagCounts[t] = 0; });
+      tagCounts.__note__ = 0;
+
+      const sortedFloors = Array.from(sumSelectedFloors).sort(function(a, b) { return a - b; });
+      sortedFloors.forEach(function(f) {
+        getFloorUnits(f).forEach(function(u) {
+          const baseIdx = u.unitKey === '3+4' ? 3 : Number(u.unitKey);
+          const baseFlat = state.floors[f] && state.floors[f].flats ? state.floors[f].flats[baseIdx] : null;
+          if (!baseFlat) return;
+          const tags = Array.isArray(baseFlat.tags) ? baseFlat.tags.filter(Boolean) : [];
+          const remark = String(baseFlat.remark || '').trim();
+          if (tags.length === 0 && !remark) return;
+          const st = getUnitStats(u);
+          allSnags.push({ floor: f, unitKey: u.unitKey, title: u.title, tags: tags, remark: remark, done: st.done, total: st.total });
+          tagCounts.ALL++;
+          tags.forEach(function(t) { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+          if (remark) tagCounts.__note__++;
+        });
+      });
+
+      const filtered = allSnags.filter(function(item) {
+        if (snagFilterTag === 'ALL') return true;
+        if (snagFilterTag === '__note__') return Boolean(item.remark);
+        return item.tags.includes(snagFilterTag);
+      });
+
+      const pills = [{ key: 'ALL', label: `All Snags (${tagCounts.ALL})` }]
+        .concat(QUICK_TAGS.map(function(t) { return { key: t, label: `${t} (${tagCounts[t] || 0})` }; }))
+        .concat([{ key: '__note__', label: `Remark (${tagCounts.__note__})` }]);
+
+      wrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs md:text-base font-black uppercase text-slate-500">⚠️ Pending Snags (${allSnags.length} Flats)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Flats flagged with tags or remarks across selected floors — tap any card to open</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${pills.map(function(p) {
+            const active = snagFilterTag === p.key;
+            return `<button type="button" onclick="setSnagFilterTag(${escAttrJson(p.key)})" class="px-2.5 py-1 rounded-full text-xs font-extrabold border transition-all ${
+              active ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">${escapeHtml(p.label)}</button>`;
+          }).join('')}
+        </div>
+        ${filtered.length === 0 ? `
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center text-xs font-bold text-slate-400">
+            ${allSnags.length === 0 ? 'No pending flat snags or remarks on selected floors.' : 'No flats match this snag filter.'}
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pr-1">
+            ${filtered.map(function(item) {
+              return `
+                <div onclick="jumpToFlatSnag(${item.floor}, ${escAttrJson(item.unitKey)})" class="cursor-pointer rounded-xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 p-3 transition-all space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs md:text-sm font-black text-slate-900">Floor ${item.floor} • ${escapeHtml(item.title)}</span>
+                    <span class="text-[11px] font-extrabold text-amber-800 shrink-0">${item.done}/${item.total} Doors</span>
+                  </div>
+                  ${item.tags.length > 0 ? `
+                    <div class="flex flex-wrap gap-1">
+                      ${item.tags.map(function(t) {
+                        return `<span class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 text-[10px] font-extrabold">${escapeHtml(t)}</span>`;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+                  ${item.remark ? `<div class="text-xs font-semibold text-slate-700 truncate">📝 ${escapeHtml(item.remark)}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
     }
 
     // =========================================================================
@@ -3612,6 +3755,7 @@
     let bulkCustomDoorKeys = null;
 
     function openBulkModal() {
+      if (isFloorLockedGuard(activeFloor)) return;
       document.getElementById('bulk-floor-sub').textContent = `Floor ${activeFloor}${state.floors[activeFloor].isJodi ? ' (Jodi 3+4)' : ''}`;
       const sel = document.getElementById('bulk-sub-select');
       sel.innerHTML = '<option value="">— Keep Existing / Unassigned —</option>' +
@@ -3744,6 +3888,7 @@
     }
 
     function applyBulkFloor(markDone) {
+      if (isFloorLockedGuard(activeFloor)) return;
       const subId = document.getElementById('bulk-sub-select').value;
       const dateVal = document.getElementById('bulk-date-input').value;
       const targets = getBulkCandidateDoors().filter(function(c) { return c.checked; });

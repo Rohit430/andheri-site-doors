@@ -19,7 +19,7 @@ var CACHE_KEY_PREFIX = 'andheri_state_v3_';
 var CACHE_TTL_SEC = 21600; // 6 hours
 var CACHE_CHUNK_CHARS = 30000; // Safe even for 100% 3-byte Hindi UTF-8 strings (< 90KB)
 var PUSH_RELAY_URL = '';
-var PUSH_RELAY_SECRET = '';
+var PUSH_RELAY_SECRET = 'ww20NDHy_7HO7yi9sBeZT_h-1hKAhKCv';
 var NTFY_TOPIC = '';
 
 function doGet(e) {
