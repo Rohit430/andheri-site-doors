@@ -517,6 +517,10 @@ function sendAllAndheriSamples(ss) {
   ];
 }
 
+function resetAuth() {
+  ScriptApp.invalidateAuth();
+}
+
 function sendSampleNotification() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var res = sendAllAndheriSamples(ss);
