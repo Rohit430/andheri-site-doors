@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-04" />
+  <meta name="app-build" content="2026-12-07-05" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -378,6 +378,12 @@
               <div id="cal-day-contractors" class="space-y-2"></div>
             </div>
 
+            <!-- In-House Labor Cost from Hajiri -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-extrabold uppercase text-slate-400">In-House Labor Cost (From Hajiri)</div>
+              <div id="cal-day-hajiri" class="space-y-1.5"></div>
+            </div>
+
             <!-- Payments Given on This Day -->
             <div class="space-y-2">
               <div class="text-[11px] font-extrabold uppercase text-slate-400">Payment History on This Day</div>
@@ -463,6 +469,9 @@
             <div id="sum-worker-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
           </div>
         </div>
+
+        <!-- Hajiri In-House Wage Cost Comparison -->
+        <div id="sum-hajiri-cost-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-3"></div>
       </section>
 
       <!-- ================================================================ -->
@@ -881,6 +890,11 @@
     const CACHE_STATE_KEY = 'andheri_doors_cache_v1';
     const BACKUP_RING_KEY = 'andheri_doors_backups_v1';
     const DIRTY_FLAG_KEY = 'andheri_doors_dirty_v1';
+    const HAJIRI_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyYhVEFvOQ10me3xvV7hectoFzGPB-bTsdqd56uz7C2663QuOg-Xmw9q8_33H65mm5uZw/exec';
+    const HAJIRI_EXT_CACHE_KEY = 'andheri_ext_hajiri_v1';
+    const HAJIRI_MULT_MAP = { H: 0.5, P: 1.0, P15: 1.5, PP: 2.0, X: 0.0 };
+    const HAJIRI_STATUS_TEXT = { H: 'Half (½)', P: 'Present (P)', P15: '1.5x (P½)', PP: 'Double (PP)', X: 'Absent' };
+    let hajiriWorkersData = [];
     let _pendingLocalWrite = (function() { try { return window.localStorage.getItem(DIRTY_FLAG_KEY) === '1'; } catch (_) { return false; } })();
     let hasUnsyncedChanges = _pendingLocalWrite;
     let _localMutationSeq = 0;
@@ -901,6 +915,223 @@
 
     function escAttrJson(val) {
       return escapeHtml(JSON.stringify(String(val === null || val === undefined ? '' : val)));
+    }
+
+    // =========================================================================
+    // 1B. READ-ONLY HAJIRI INTEGRATION (IN-HOUSE WAGE COST TRACKER)
+    // =========================================================================
+    function hydrateHajiriExtCache() {
+      try {
+        const raw = window.localStorage.getItem(HAJIRI_EXT_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.workers)) {
+            hajiriWorkersData = parsed.workers;
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function fetchHajiriForAndheri() {
+      if (!navigator.onLine) return;
+      try {
+        const sep = HAJIRI_SHEET_URL.includes('?') ? '&' : '?';
+        const res = await fetch(HAJIRI_SHEET_URL + sep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.workers)) {
+          const nextJson = JSON.stringify(data.workers);
+          if (JSON.stringify(hajiriWorkersData) !== nextJson) {
+            hajiriWorkersData = data.workers;
+            try { window.localStorage.setItem(HAJIRI_EXT_CACHE_KEY, JSON.stringify({ workers: data.workers, fetchedAt: new Date().toISOString() })); } catch (_) {}
+            if (activeTab === 'summary') renderSummaryTab();
+            else if (activeTab === 'calendar') renderCalendarTab();
+          }
+        }
+      } catch (_) {}
+    }
+
+    function getActiveAndheriHajiriWorkers() {
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) return [];
+      if (!Array.isArray(state.hajiriWorkerIds)) return hajiriWorkersData;
+      const sel = new Set(state.hajiriWorkerIds);
+      return hajiriWorkersData.filter(function(w) { return sel.has(w.id); });
+    }
+
+    function toggleAndheriHajiriWorker(workerId) {
+      if (!Array.isArray(hajiriWorkersData)) return;
+      const allIds = hajiriWorkersData.map(function(w) { return w.id; });
+      const curSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds) : new Set(allIds);
+      if (curSet.has(workerId)) curSet.delete(workerId);
+      else curSet.add(workerId);
+      state.hajiriWorkerIds = Array.from(curSet);
+      saveState();
+      renderSummaryTab();
+      renderCalendarTab();
+    }
+
+    function resetAndheriHajiriWorkers() {
+      state.hajiriWorkerIds = null;
+      saveState();
+      renderSummaryTab();
+      renderCalendarTab();
+    }
+
+    function computeHajiriCostForDate(ymd) {
+      const workers = getActiveAndheriHajiriWorkers();
+      let totalWage = 0;
+      let totalBhada = 0;
+      const rows = [];
+      workers.forEach(function(w) {
+        const st = w && w.attendance ? w.attendance[ymd] : null;
+        const mult = (st && HAJIRI_MULT_MAP[st] !== undefined) ? HAJIRI_MULT_MAP[st] : 0;
+        const rate = Number(w && w.rate) || 0;
+        const bhada = (w && w.dailyBhada && Number(w.dailyBhada[ymd]) > 0) ? Number(w.dailyBhada[ymd]) : 0;
+        const wage = mult * rate;
+        if (wage > 0 || bhada > 0) {
+          totalWage += wage;
+          totalBhada += bhada;
+          rows.push({
+            id: w.id || '',
+            name: String((w && (w.nameEn || w.name || w.nameHi)) || 'Worker'),
+            status: HAJIRI_STATUS_TEXT[st] || st || 'Bhada',
+            wage: wage,
+            bhada: bhada,
+            total: wage + bhada
+          });
+        }
+      });
+      return { totalWage: totalWage, totalBhada: totalBhada, totalCost: totalWage + totalBhada, rows: rows };
+    }
+
+    function computeHajiriTotalAndheriCost() {
+      const workers = getActiveAndheriHajiriWorkers();
+      let totalWage = 0, totalBhada = 0, totalExtras = 0, totalDays = 0;
+      workers.forEach(function(w) {
+        const rate = Number(w && w.rate) || 0;
+        const att = (w && w.attendance && typeof w.attendance === 'object') ? w.attendance : {};
+        Object.keys(att).forEach(function(ymd) {
+          const mult = HAJIRI_MULT_MAP[att[ymd]];
+          if (mult > 0) {
+            totalDays += mult;
+            totalWage += mult * rate;
+          }
+        });
+        const bhadaMap = (w && w.dailyBhada && typeof w.dailyBhada === 'object') ? w.dailyBhada : {};
+        Object.keys(bhadaMap).forEach(function(ymd) {
+          const b = Number(bhadaMap[ymd]) || 0;
+          if (b > 0) totalBhada += b;
+        });
+        const extras = (w && w.extras && typeof w.extras === 'object') ? w.extras : {};
+        Object.keys(extras).forEach(function(ym) {
+          const m = extras[ym];
+          if (!m) return;
+          totalExtras += (Number(m.lumpBhada) || 0) + (Number(m.trainPass) || 0) + (Number(m.extraAmt) || 0);
+        });
+      });
+      return { totalDays: totalDays, totalWage: totalWage, totalBhada: totalBhada, totalExtras: totalExtras, totalCost: totalWage + totalBhada + totalExtras };
+    }
+
+    function renderSummaryHajiriCost(statsObj) {
+      const wrap = document.getElementById('sum-hajiri-cost-wrap');
+      if (!wrap) return;
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Labor Cost (From Hajiri)</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Fetching karigar attendance &amp; bhada from Hajiri Card...</p>
+            </div>
+            <button onclick="fetchHajiriForAndheri()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">🔄 Sync Hajiri</button>
+          </div>
+        `;
+        return;
+      }
+
+      const allStats = computeStats(null);
+      const inhouseStats = (allStats.bySub && allStats.bySub['sub-inhouse']) ? allStats.bySub['sub-inhouse'] : { done: 0, earned: 0 };
+      const costInfo = computeHajiriTotalAndheriCost();
+      const perDoorCost = inhouseStats.done > 0 ? Math.round(costInfo.totalCost / inhouseStats.done) : 0;
+      const activeSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds) : null;
+
+      wrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Labor Cost vs Doors (Live from Hajiri)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Select which Hajiri workers work at Andheri to track true in-house cost per door</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${activeSet ? `<button onclick="resetAndheriHajiriWorkers()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">Include All</button>` : ''}
+            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">🔄 Sync Hajiri</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${hajiriWorkersData.map(function(w) {
+            const on = !activeSet || activeSet.has(w.id);
+            const name = String((w && (w.nameEn || w.name || w.nameHi)) || 'Worker');
+            return `
+              <button type="button" onclick="toggleAndheriHajiriWorker(${escAttrJson(w.id)})" class="px-2.5 py-1 rounded-full text-xs font-extrabold border transition-all ${
+                on ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+              }">${on ? '✓ ' : ''}${escapeHtml(name)} (₹${Number(w.rate) || 0}/d)</button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="text-[10px] font-extrabold uppercase text-slate-400">Hajiri Wages + Bhada</div>
+            <div class="text-base md:text-xl font-black text-slate-900 mt-0.5">${formatINR(costInfo.totalCost)}</div>
+            <div class="text-[11px] font-semibold text-slate-500">${costInfo.totalDays} man-days</div>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3">
+            <div class="text-[10px] font-extrabold uppercase text-indigo-700">In-House Doors Done</div>
+            <div class="text-base md:text-xl font-black text-indigo-700 mt-0.5">${inhouseStats.done}</div>
+            <div class="text-[11px] font-semibold text-indigo-600">All 22 floors</div>
+          </div>
+          <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3">
+            <div class="text-[10px] font-extrabold uppercase text-amber-800">Actual Cost / Door</div>
+            <div class="text-base md:text-xl font-black text-amber-800 mt-0.5">${inhouseStats.done > 0 ? formatINR(perDoorCost) : '—'}</div>
+            <div class="text-[11px] font-semibold text-amber-700">vs Subcontractor rates</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-700">Contract Value (In-House)</div>
+            <div class="text-base md:text-xl font-black text-emerald-700 mt-0.5">${formatINR(inhouseStats.earned)}</div>
+            <div class="text-[11px] font-semibold text-emerald-700">At set door rates</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendarHajiriDay(ymd) {
+      const wrap = document.getElementById('cal-day-hajiri');
+      if (!wrap) return;
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
+        wrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">Hajiri attendance loading...</div>';
+        return;
+      }
+      const info = computeHajiriCostForDate(ymd);
+      if (info.rows.length === 0) {
+        wrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">No selected Hajiri attendance recorded on this date.</div>';
+        return;
+      }
+      wrap.innerHTML = `
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-2.5 flex items-center justify-between text-xs font-extrabold text-indigo-900">
+          <span>In-House Wage + Bhada (${info.rows.length} karigar${info.rows.length === 1 ? '' : 's'})</span>
+          <span>${formatINR(info.totalCost)}</span>
+        </div>
+        ${info.rows.map(function(r) {
+          return `
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-black text-slate-900 truncate">${escapeHtml(r.name)}</div>
+                <div class="text-[10px] font-semibold text-slate-500">${escapeHtml(r.status)}${r.bhada > 0 ? ` • Bhada ${formatINR(r.bhada)}` : ''}</div>
+              </div>
+              <span class="font-black text-slate-800 shrink-0">${formatINR(r.total)}</span>
+            </div>
+          `;
+        }).join('')}
+      `;
     }
 
     function drawRoundRect(ctx, x, y, w, h, radii) {
@@ -3167,6 +3398,8 @@
           </div>
         `;
       }).join('');
+
+      renderSummaryHajiriCost(s);
     }
 
     // =========================================================================
@@ -3529,6 +3762,8 @@
           `;
         }).join('');
       }
+
+      renderCalendarHajiriDay(selectedCalendarDate);
 
       const payWrap = document.getElementById('cal-day-payments');
       if (selInfo.payments.length === 0) {
@@ -4703,6 +4938,7 @@
         }).catch(function() {});
       }
       hydrateCachedStateOnBoot();
+      hydrateHajiriExtCache();
       updateAndheriInstallBtn();
       updateViewportLayout();
       setWalkMode('2d');
@@ -4714,6 +4950,7 @@
       } else {
         pullFromGoogleSheet(true);
       }
+      setTimeout(fetchHajiriForAndheri, 650);
       setTimeout(checkAndheriAppUpdate, 2500);
       setInterval(function() {
         if (document.visibilityState === 'visible' && !_pendingLocalWrite) {
@@ -4726,8 +4963,9 @@
       setInterval(function() {
         if (document.visibilityState === 'visible') {
           checkAndheriAppUpdate();
+          fetchHajiriForAndheri();
         }
-      }, 25000);
+      }, 30000);
     });
   </script>
 </body>
