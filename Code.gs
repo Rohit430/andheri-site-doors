@@ -23,8 +23,20 @@ var PUSH_RELAY_SECRET = '';
 var NTFY_TOPIC = '';
 
 function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
+  if (action !== 'backups' && action !== 'getBackup') {
+    var cachedJson = readCachedStateJson();
+    if (cachedJson) {
+      var parsedCached = parseJsonSafe(cachedJson);
+      if (parsedCached) {
+        return sendOutput(e, { status: 'ok', cached: true, state: parsedCached });
+      }
+    }
+  }
+
+  var lock = LockService.getScriptLock();
   try {
-    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
+    lock.waitLock(15000);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
     if (action === 'backups') {
@@ -48,12 +60,11 @@ function doGet(e) {
       return sendOutput(e, { status: 'ok', slot: slot || 'newEdit', state: parsedSlot });
     }
 
-    // Fast path: serve from Apps Script memory cache if warm
-    var cachedJson = readCachedStateJson();
-    if (cachedJson) {
-      var parsedCached = parseJsonSafe(cachedJson);
-      if (parsedCached) {
-        return sendOutput(e, { status: 'ok', cached: true, state: parsedCached });
+    var cachedAfterLock = readCachedStateJson();
+    if (cachedAfterLock) {
+      var parsedAfter = parseJsonSafe(cachedAfterLock);
+      if (parsedAfter) {
+        return sendOutput(e, { status: 'ok', cached: true, state: parsedAfter });
       }
     }
 
@@ -71,19 +82,27 @@ function doGet(e) {
     return sendOutput(e, { status: 'ok', cached: false, state: parsedState });
   } catch (err) {
     return sendOutput(e, { status: 'error', message: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
 }
 
 function doPost(e) {
-  var lock = LockService.getScriptLock();
+  var payload = null;
   try {
-    lock.waitLock(15000);
     if (!e || !e.postData || !e.postData.contents) {
       return sendOutput(e, { status: 'error', message: 'Empty POST body' });
     }
+    payload = JSON.parse(e.postData.contents);
+  } catch (parseErr) {
+    return sendOutput(e, { status: 'error', message: 'Invalid JSON: ' + parseErr.toString() });
+  }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var payload = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var pushInfo = null;
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
 
     if (payload && payload.action === 'subscribePush') {
       return sendOutput(e, saveAndheriPushSub(ss, payload));
@@ -91,6 +110,9 @@ function doPost(e) {
 
     // Handle direct server-side restore request
     if (payload && payload.action === 'restore') {
+      if (payload.slot !== 'old' && payload.slot !== 'oldOld') {
+        return sendOutput(e, { status: 'error', message: 'Invalid restore slot' });
+      }
       var targetTab = payload.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
       var restoreJson = readTabJson(ss, targetTab);
       if (!restoreJson) {
@@ -106,15 +128,27 @@ function doPost(e) {
     }
 
     var state = (payload && payload.state) ? payload.state : payload;
+    if (!state || !state.floors) {
+      return sendOutput(e, { status: 'error', message: 'Missing Andheri floors state' });
+    }
     var jsonStr = JSON.stringify(state);
-    commitWithTwoStageBackup(ss, state, jsonStr);
-
-    return sendOutput(e, { status: 'ok', updatedAt: new Date().toISOString() });
+    pushInfo = commitWithTwoStageBackup(ss, state, jsonStr);
   } catch (err) {
     return sendOutput(e, { status: 'error', message: err.toString() });
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
+
+  if (pushInfo) {
+    try {
+      if (pushInfo.nDone !== pushInfo.pDone) {
+        dispatchAndheriPush(ss, 'Andheri Doors Updated', pushInfo.nDone + ' doors marked complete.', 'andheri-doors');
+      } else if (pushInfo.nPay > pushInfo.pPay && pushInfo.lastPayAmount > 0) {
+        dispatchAndheriPush(ss, 'Andheri Payment Logged', 'Payment ₹' + pushInfo.lastPayAmount, 'andheri-pay');
+      }
+    } catch (_) {}
+  }
+  return sendOutput(e, { status: 'ok', updatedAt: new Date().toISOString() });
 }
 
 function parseJsonSafe(rawText) {
@@ -128,16 +162,16 @@ function parseJsonSafe(rawText) {
 
 function commitWithTwoStageBackup(ss, state, newJsonStr) {
   var currentRaw = readTabJson(ss, 'AppState');
-  var currentMeta = readTabSummary(ss, 'AppState');
+  var currentParsed = parseJsonSafe(currentRaw);
 
-  // Rotate backups BEFORE modifying AppState, and only if data actually changed
-  if (currentRaw && currentRaw !== newJsonStr) {
+  // Rotate backups BEFORE modifying AppState, only if valid & data changed
+  if (currentRaw && currentParsed && currentRaw !== newJsonStr) {
     var oldRaw = readTabJson(ss, 'Backup_Old');
-    var oldMeta = readTabSummary(ss, 'Backup_Old');
-    if (oldRaw) {
-      writeTabJson(ss, 'Backup_Old_Old', oldRaw, oldMeta || buildSummaryLabel('Old Old', oldRaw));
+    var oldParsed = parseJsonSafe(oldRaw);
+    if (oldRaw && oldParsed) {
+      writeTabJson(ss, 'Backup_Old_Old', oldRaw, buildSummaryLabel('Old Old', oldRaw, oldParsed));
     }
-    writeTabJson(ss, 'Backup_Old', currentRaw, currentMeta || buildSummaryLabel('Old', currentRaw));
+    writeTabJson(ss, 'Backup_Old', currentRaw, buildSummaryLabel('Old', currentRaw, currentParsed));
   }
 
   var nowLabel = buildSummaryLabel('New / Edit', newJsonStr, state);
@@ -146,33 +180,15 @@ function commitWithTwoStageBackup(ss, state, newJsonStr) {
 
   // Sync human-readable sheets
   syncReadableTabs(ss, state);
-  try {
-    if (currentRaw && currentRaw !== newJsonStr) {
-      var prevSt = parseJsonSafe(currentRaw);
-      var countDone = function(sObj) {
-        var c = 0;
-        if (!sObj || !sObj.floors) return 0;
-        for (var f = 1; f <= 22; f++) {
-          var fl = sObj.floors[f];
-          if (!fl || !fl.flats) continue;
-          for (var n = 1; n <= 6; n++) {
-            var doors = (fl.flats[n] && fl.flats[n].doors) || [];
-            doors.forEach(function(d) { if (isDoorDone(d)) c++; });
-          }
-        }
-        return c;
-      };
-      var pDone = countDone(prevSt);
-      var nDone = countDone(state);
-      var pPay = (prevSt && Array.isArray(prevSt.payments)) ? prevSt.payments.length : 0;
-      var nPay = (state && Array.isArray(state.payments)) ? state.payments.length : 0;
-      if (nDone !== pDone) {
-        dispatchAndheriPush(ss, 'Andheri Doors Updated', nDone + ' doors marked complete.', 'andheri-doors');
-      } else if (nPay > pPay && state.payments[nPay - 1]) {
-        dispatchAndheriPush(ss, 'Andheri Payment Logged', 'Payment ₹' + (Number(state.payments[nPay - 1].amount) || 0), 'andheri-pay');
-      }
-    }
-  } catch (_) {}
+  if (currentRaw && currentParsed && currentRaw !== newJsonStr) {
+    var pDone = countDoorsFromState(currentParsed).done;
+    var nDone = countDoorsFromState(state).done;
+    var pPay = Array.isArray(currentParsed.payments) ? currentParsed.payments.length : 0;
+    var nPay = Array.isArray(state.payments) ? state.payments.length : 0;
+    var lastAmt = (nPay > 0 && state.payments[nPay - 1]) ? (Number(state.payments[nPay - 1].amount) || 0) : 0;
+    return { pDone: pDone, nDone: nDone, pPay: pPay, nPay: nPay, lastPayAmount: lastAmt };
+  }
+  return null;
 }
 
 function readTabJson(ss, sheetName) {

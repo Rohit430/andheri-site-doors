@@ -1,4 +1,4 @@
-const CACHE_NAME = 'andheri-doors-v4';
+const CACHE_NAME = 'andheri-doors-v5';
 const META_CACHE = 'andheri-notif-meta-v1';
 const APP_SHELL = [
   './',
@@ -9,11 +9,18 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png'
 ];
+const CDN_PRECACHE = [
+  'https://cdn.tailwindcss.com',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all([
+        ...APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' }))),
+        ...CDN_PRECACHE.map((u) => fetch(u, { mode: 'no-cors' }).then((res) => res ? cache.put(u, res) : null).catch(() => null))
+      ]))
       .then(() => self.skipWaiting())
   );
 });
@@ -37,22 +44,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache static third-party libraries (Three.js CDN, Tailwind CDN) stale-while-revalidate for instant mobile loads
+  // Cache static third-party libraries (Three.js CDN, Tailwind CDN, Google Fonts) stale-while-revalidate
   if (url.origin !== self.location.origin) {
-    if (url.hostname === 'cdnjs.cloudflare.com' || url.hostname === 'cdn.tailwindcss.com') {
+    if (url.hostname === 'cdnjs.cloudflare.com' || url.hostname === 'cdn.tailwindcss.com' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
       event.respondWith(
-        caches.match(req).then((cached) => {
+        caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => {
           const net = fetch(req)
             .then((res) => {
               if (res && (res.ok || res.type === 'opaque')) {
-                const copy = res.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                cache.put(req, res.clone());
               }
               return res;
             })
-            .catch(() => cached);
-          return cached || net;
-        })
+            .catch(() => cached || new Response('', { status: 504 }));
+          if (cached) {
+            event.waitUntil(net);
+            return cached;
+          }
+          return net;
+        }))
       );
     }
     return;
@@ -68,32 +78,37 @@ self.addEventListener('fetch', (event) => {
           if (res && res.ok) {
             const copy1 = res.clone();
             const copy2 = res.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', copy1);
-              cache.put('./', copy2);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => Promise.all([
+                cache.put('./index.html', copy1),
+                cache.put('./', copy2)
+              ]))
+            );
           }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html') || caches.match('./')))
+        .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => cached || cache.match('./index.html') || cache.match('./'))))
     );
     return;
   }
 
   // Stale-while-revalidate for static local assets
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            cache.put(req, res.clone());
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+        .catch(() => cached || new Response('', { status: 504 }));
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+      return networkFetch;
+    }))
   );
 });
 
@@ -145,12 +160,23 @@ self.addEventListener('periodicsync', (event) => {
       const st = (json && json.state) ? json.state : json;
       if (!st || !st.floors) return;
       let done = 0;
+      const isDoneDoor = (d) => d && (typeof d.done === 'boolean' ? d.done : Boolean(d.hung && d.handle && d.lock && d.stopper));
       for (let f = 1; f <= 22; f++) {
         const fl = st.floors[f];
         if (!fl || !fl.flats) continue;
-        for (let n = 1; n <= 6; n++) {
+        [1, 2, 5, 6].forEach((n) => {
           const doors = (fl.flats[n] && fl.flats[n].doors) || [];
-          doors.forEach((d) => { if (d && d.done) done++; });
+          doors.forEach((d) => { if (isDoneDoor(d)) done++; });
+        });
+        if (fl.isJodi && fl.flats[3] && fl.flats[4]) {
+          const d3 = fl.flats[3].doors || [];
+          const d4 = fl.flats[4].doors || [];
+          [d3[0], d3[1], d4[1], d3[2], d3[3], d4[2], d4[3]].forEach((d) => { if (isDoneDoor(d)) done++; });
+        } else {
+          [3, 4].forEach((n) => {
+            const doors = (fl.flats[n] && fl.flats[n].doors) || [];
+            doors.forEach((d) => { if (isDoneDoor(d)) done++; });
+          });
         }
       }
       if (typeof meta.lastDone === 'number' && done !== meta.lastDone) {

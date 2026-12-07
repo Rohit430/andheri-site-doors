@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-06" />
+  <meta name="app-build" content="2026-12-07-07" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,11 +21,13 @@
     window.__ANDHERI_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwx2NOovGVswgqQaGL9J5Wt5ZQc2PIOk3joP-HrV43pfBQr58wLn7FmkOsHt2Htcq4v3A/exec';
     window.__earlySheetPromise = null;
     try {
-      window.__earlySheetPromise = fetch(window.__ANDHERI_SHEET_URL + '?t=' + Date.now(), {
-        method: 'GET',
-        redirect: 'follow',
-        cache: 'no-store'
-      }).then(function(r) { return r.text(); }).catch(function() { return null; });
+      if (window.localStorage.getItem('andheri_doors_dirty_v1') !== '1' && navigator.onLine !== false) {
+        window.__earlySheetPromise = fetch(window.__ANDHERI_SHEET_URL + '?t=' + Date.now(), {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store'
+        }).then(function(r) { return r.text(); }).catch(function() { return null; });
+      }
     } catch (_) {}
   </script>
 
@@ -882,7 +884,7 @@
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-box" class="fixed bottom-44 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast-box" class="fixed bottom-44 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] text-center bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
@@ -901,20 +903,32 @@
     const ANDHERI_VAPID_PUBLIC_KEY = '';
     let _hasAndheriBaseline = false;
     let _hasAndheriHajiriBaseline = false;
+    let _hajiriExtStatus = 'loading';
 
     function getAndheriNotifPerm() {
       return ('Notification' in window) ? Notification.permission : 'unsupported';
+    }
+
+    function getReadyAndheriSwFast(timeoutMs) {
+      if (_swReg) return Promise.resolve(_swReg);
+      if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+      return Promise.race([
+        navigator.serviceWorker.ready.catch(function() { return null; }),
+        new Promise(function(resolve) { setTimeout(function() { resolve(null); }, timeoutMs || 400); })
+      ]);
     }
 
     function updateAndheriAlertsBtn() {
       const btn = document.getElementById('andheri-alerts-btn');
       const lbl = document.getElementById('andheri-alerts-lbl');
       const perm = getAndheriNotifPerm();
-      if (lbl) lbl.textContent = perm === 'granted' ? 'Alerts On' : 'Alerts';
       if (btn) {
-        btn.classList.toggle('bg-emerald-50', perm === 'granted');
-        btn.classList.toggle('border-emerald-200', perm === 'granted');
-        btn.classList.toggle('text-emerald-800', perm === 'granted');
+        if (perm === 'granted' || perm === 'unsupported') {
+          btn.style.display = 'none';
+        } else {
+          btn.style.display = '';
+          if (lbl) lbl.textContent = perm === 'denied' ? 'Alerts Off' : 'Alerts';
+        }
       }
     }
 
@@ -929,16 +943,10 @@
         data: { url: './' }
       };
       try {
-        if (_swReg && _swReg.showNotification) {
-          await _swReg.showNotification(title, opts);
+        const reg = await getReadyAndheriSwFast(400);
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
           return;
-        }
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          if (reg && reg.showNotification) {
-            await reg.showNotification(title, opts);
-            return;
-          }
         }
         new Notification(title, opts);
       } catch (_) {}
@@ -962,7 +970,7 @@
           await cache.put('./_notif_meta.json', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
         }
         if (getAndheriNotifPerm() === 'granted') {
-          const reg = _swReg || (('serviceWorker' in navigator) ? await navigator.serviceWorker.ready.catch(function() { return null; }) : null);
+          const reg = await getReadyAndheriSwFast(400);
           if (reg && 'periodicSync' in reg) {
             try { await reg.periodicSync.register('andheri-bg-sync', { minInterval: 6 * 60 * 60 * 1000 }); } catch (_) {}
           }
@@ -990,7 +998,7 @@
     async function enableAndheriAlerts() {
       const perm = getAndheriNotifPerm();
       if (perm === 'unsupported') { showToast('Browser does not support notifications'); return; }
-      if (perm === 'denied') { showToast('Allow Notifications in browser settings'); return; }
+      if (perm === 'denied') { showToast('Notifications blocked — allow them in browser settings'); return; }
       let nextPerm = perm;
       if (perm === 'default') {
         try { nextPerm = await Notification.requestPermission(); } catch (_) { nextPerm = 'denied'; }
@@ -1000,13 +1008,15 @@
         await showAndheriOSNotification('Andheri Site Alerts Active', 'You will receive door progress & payment updates.', 'andheri-alerts-test');
         showToast('Andheri notifications enabled!');
       } else {
-        showToast('Notification permission denied');
+        showToast(nextPerm === 'denied' ? 'Notifications blocked in browser settings' : 'Notification prompt dismissed');
         updateAndheriAlertsBtn();
       }
     }
     let _pendingLocalWrite = (function() { try { return window.localStorage.getItem(DIRTY_FLAG_KEY) === '1'; } catch (_) { return false; } })();
     let hasUnsyncedChanges = _pendingLocalWrite;
+    let _hasNetworkReadError = false;
     let _localMutationSeq = 0;
+    let _pullInFlight = false;
     let _pushInFlight = false;
     let _pushQueued = false;
     let _hydratedFromCache = false;
@@ -1036,19 +1046,28 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.workers)) {
             hajiriWorkersData = parsed.workers;
+            _hajiriExtStatus = 'ok';
           }
         }
       } catch (_) {}
     }
 
     async function fetchHajiriForAndheri() {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        if (!hajiriWorkersData.length) {
+          _hajiriExtStatus = 'offline';
+          if (activeTab === 'summary') renderSummaryTab();
+          else if (activeTab === 'calendar') renderCalendarTab();
+        }
+        return;
+      }
       try {
         const sep = HAJIRI_SHEET_URL.includes('?') ? '&' : '?';
         const res = await fetch(HAJIRI_SHEET_URL + sep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (data && Array.isArray(data.workers)) {
+          _hajiriExtStatus = 'ok';
           const nextJson = JSON.stringify(data.workers);
           if (JSON.stringify(hajiriWorkersData) !== nextJson) {
             hajiriWorkersData = data.workers;
@@ -1060,23 +1079,34 @@
             else if (activeTab === 'calendar') renderCalendarTab();
           }
           _hasAndheriHajiriBaseline = true;
+        } else {
+          throw new Error('Invalid Hajiri payload');
         }
-      } catch (_) {}
+      } catch (_) {
+        if (!hajiriWorkersData.length) {
+          _hajiriExtStatus = 'error';
+          if (activeTab === 'summary') renderSummaryTab();
+          else if (activeTab === 'calendar') renderCalendarTab();
+        }
+      }
     }
 
     function getActiveAndheriHajiriWorkers() {
       if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) return [];
-      if (!Array.isArray(state.hajiriWorkerIds)) return hajiriWorkersData;
-      const sel = new Set(state.hajiriWorkerIds);
-      return hajiriWorkersData.filter(function(w) { return sel.has(w.id); });
+      if (!Array.isArray(state.hajiriWorkerIds)) {
+        return hajiriWorkersData.filter(function(w) { return w && !w.isClosed; });
+      }
+      const sel = new Set(state.hajiriWorkerIds.map(String));
+      return hajiriWorkersData.filter(function(w) { return w && sel.has(String(w.id)); });
     }
 
     function toggleAndheriHajiriWorker(workerId) {
       if (!Array.isArray(hajiriWorkersData)) return;
-      const allIds = hajiriWorkersData.map(function(w) { return w.id; });
-      const curSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds) : new Set(allIds);
-      if (curSet.has(workerId)) curSet.delete(workerId);
-      else curSet.add(workerId);
+      const wid = String(workerId);
+      const allIds = hajiriWorkersData.filter(function(w) { return w && !w.isClosed; }).map(function(w) { return String(w.id); });
+      const curSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds.map(String)) : new Set(allIds);
+      if (curSet.has(wid)) curSet.delete(wid);
+      else curSet.add(wid);
       state.hajiriWorkerIds = Array.from(curSet);
       saveState();
       renderSummaryTab();
@@ -1149,23 +1179,29 @@
       const wrap = document.getElementById('sum-hajiri-cost-wrap');
       if (!wrap) return;
       if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
+        const msg = _hajiriExtStatus === 'offline'
+          ? 'Offline — Hajiri wage data unavailable until reconnected.'
+          : (_hajiriExtStatus === 'error'
+            ? 'Could not reach Hajiri Sheet — tap Retry to fetch.'
+            : 'Fetching karigar attendance &amp; bhada from Hajiri Card...');
         wrap.innerHTML = `
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Labor Cost (From Hajiri)</h3>
-              <p class="text-xs text-slate-400 mt-0.5">Fetching karigar attendance &amp; bhada from Hajiri Card...</p>
+              <p class="text-xs text-slate-400 mt-0.5">${msg}</p>
             </div>
-            <button onclick="fetchHajiriForAndheri()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">🔄 Sync Hajiri</button>
+            <button onclick="fetchHajiriForAndheri()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold shrink-0">🔄 Retry Hajiri</button>
           </div>
         `;
         return;
       }
 
-      const allStats = computeStats(null);
-      const inhouseStats = (allStats.bySub && allStats.bySub['sub-inhouse']) ? allStats.bySub['sub-inhouse'] : { done: 0, earned: 0 };
+      const scopeStats = statsObj || computeStats(null);
+      const isFiltered = typeof sumSelectedFloors !== 'undefined' && sumSelectedFloors && sumSelectedFloors.size < TOTAL_FLOORS;
+      const inhouseStats = (scopeStats.bySub && scopeStats.bySub['sub-inhouse']) ? scopeStats.bySub['sub-inhouse'] : { done: 0, earned: 0 };
       const costInfo = computeHajiriTotalAndheriCost();
       const perDoorCost = inhouseStats.done > 0 ? Math.round(costInfo.totalCost / inhouseStats.done) : 0;
-      const activeSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds) : null;
+      const activeSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds.map(String)) : null;
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1181,26 +1217,28 @@
 
         <div class="flex flex-wrap gap-1.5">
           ${hajiriWorkersData.map(function(w) {
-            const on = !activeSet || activeSet.has(w.id);
+            const wid = String(w.id);
+            const on = activeSet ? activeSet.has(wid) : !w.isClosed;
             const name = String((w && (w.nameEn || w.name || w.nameHi)) || 'Worker');
+            const closedBadge = w.isClosed ? ' [Closed]' : '';
             return `
-              <button type="button" onclick="toggleAndheriHajiriWorker(${escAttrJson(w.id)})" class="px-2.5 py-1 rounded-full text-xs font-extrabold border transition-all ${
+              <button type="button" onclick="toggleAndheriHajiriWorker(${escAttrJson(wid)})" class="px-2.5 py-1 rounded-full text-xs font-extrabold border transition-all ${
                 on ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
-              }">${on ? '✓ ' : ''}${escapeHtml(name)} (₹${Number(w.rate) || 0}/d)</button>
+              }">${on ? '✓ ' : ''}${escapeHtml(name + closedBadge)} (₹${Number(w.rate) || 0}/d)</button>
             `;
           }).join('')}
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-            <div class="text-[10px] font-extrabold uppercase text-slate-400">Hajiri Wages + Bhada</div>
+            <div class="text-[10px] font-extrabold uppercase text-slate-400">Hajiri Wages + Bhada + Extras</div>
             <div class="text-base md:text-xl font-black text-slate-900 mt-0.5">${formatINR(costInfo.totalCost)}</div>
             <div class="text-[11px] font-semibold text-slate-500">${costInfo.totalDays} man-days</div>
           </div>
           <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3">
             <div class="text-[10px] font-extrabold uppercase text-indigo-700">In-House Doors Done</div>
             <div class="text-base md:text-xl font-black text-indigo-700 mt-0.5">${inhouseStats.done}</div>
-            <div class="text-[11px] font-semibold text-indigo-600">All 22 floors</div>
+            <div class="text-[11px] font-semibold text-indigo-600">${isFiltered ? `${sumSelectedFloors.size} selected floors` : `All ${TOTAL_FLOORS} floors`}</div>
           </div>
           <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3">
             <div class="text-[10px] font-extrabold uppercase text-amber-800">Actual Cost / Door</div>
@@ -1220,7 +1258,10 @@
       const wrap = document.getElementById('cal-day-hajiri');
       if (!wrap) return;
       if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
-        wrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">Hajiri attendance loading...</div>';
+        const msg = _hajiriExtStatus === 'offline'
+          ? 'Offline — Hajiri attendance unavailable.'
+          : (_hajiriExtStatus === 'error' ? 'Hajiri attendance failed to load.' : 'Hajiri attendance loading...');
+        wrap.innerHTML = `<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">${msg}</div>`;
         return;
       }
       const info = computeHajiriCostForDate(ymd);
@@ -1380,7 +1421,8 @@
     });
 
     function setSyncStatus(mode) {
-      hasUnsyncedChanges = (mode === 'syncing' || mode === 'error');
+      _hasNetworkReadError = (mode === 'error');
+      hasUnsyncedChanges = Boolean(_pendingLocalWrite);
     }
 
     function repairAndParseJSON(rawText) {
@@ -1442,99 +1484,110 @@
     }
 
     async function pullFromGoogleSheet(silent) {
-      if (!SHEET_WEB_APP_URL) return false;
+      if (!SHEET_WEB_APP_URL || _pullInFlight) return false;
+      _pullInFlight = true;
+      const startSeq = _localMutationSeq;
       if (_pendingLocalWrite) setSyncStatus('syncing');
 
-      let data = null;
       try {
-        let text = null;
-        if (window.__earlySheetPromise) {
-          const p = window.__earlySheetPromise;
-          window.__earlySheetPromise = null;
-          text = await p;
-        }
-        if (!text) {
-          const sep = SHEET_WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
-          const res = await fetch(SHEET_WEB_APP_URL + sep + 't=' + Date.now(), {
-            method: 'GET',
-            redirect: 'follow',
-            cache: 'no-store'
-          });
-          text = await res.text();
-        }
-        if (text.trim().startsWith('<')) {
-          throw new Error('Apps Script returned HTML login page.');
-        }
-        data = repairAndParseJSON(text);
-      } catch (fetchErr) {
+        let data = null;
         try {
-          data = await pullViaJSONP(SHEET_WEB_APP_URL);
-        } catch (jsonpErr) {
+          let text = null;
+          if (window.__earlySheetPromise) {
+            const p = window.__earlySheetPromise;
+            window.__earlySheetPromise = null;
+            text = await p;
+          }
+          if (!text) {
+            const sep = SHEET_WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
+            const res = await fetch(SHEET_WEB_APP_URL + sep + 't=' + Date.now(), {
+              method: 'GET',
+              redirect: 'follow',
+              cache: 'no-store'
+            });
+            text = await res.text();
+          }
+          if (text.trim().startsWith('<')) {
+            throw new Error('Apps Script returned HTML login page.');
+          }
+          data = repairAndParseJSON(text);
+        } catch (fetchErr) {
+          try {
+            data = await pullViaJSONP(SHEET_WEB_APP_URL);
+          } catch (jsonpErr) {
+            setSyncStatus('error');
+            return false;
+          }
+        }
+
+        if (_localMutationSeq !== startSeq) {
+          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+          return false;
+        }
+
+        if (!data || data.status === 'error') {
           setSyncStatus('error');
           return false;
         }
-      }
 
-      if (!data || data.status === 'error') {
-        setSyncStatus('error');
-        return false;
-      }
-
-      if (data.status === 'empty' || !data.state) {
-        if (!_pendingLocalWrite) {
-          setSyncStatus('synced');
-          pushToGoogleSheet(true);
-        }
-        return true;
-      }
-
-      const incoming = typeof data.state === 'string' ? repairAndParseJSON(data.state) : data.state;
-      if (incoming && incoming.floors) {
-        const normalizedIncoming = normalizeStateData(incoming);
-        const incomingDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), normalizedIncoming).done;
-        const currentDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), state).done;
-
-        if (!_hydratedFromCache && incomingDone === 0 && currentDone > 0) {
-          setSyncStatus('synced');
-          pushToGoogleSheet(true);
-          return true;
-        }
-
-        if (silent && (_pendingLocalWrite || _pushInFlight || isAndheriBusyEditing())) {
-          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
-          return true;
-        }
-
-        const nextSnap = JSON.stringify(normalizedIncoming);
-        recordTwoStageBackup(normalizedIncoming);
-
-        if (silent && _lastAndheriSnap && nextSnap === _lastAndheriSnap) {
-          _hasAndheriBaseline = true;
-          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
-          return true;
-        }
-
-        const prevPaymentsCount = Array.isArray(state.payments) ? state.payments.length : 0;
-        const nextPaymentsCount = Array.isArray(normalizedIncoming.payments) ? normalizedIncoming.payments.length : 0;
-        if (_hasAndheriBaseline && silent) {
-          if (incomingDone !== currentDone) {
-            showAndheriOSNotification('Andheri Doors Updated', `${incomingDone} doors marked done.`, 'andheri-doors-sync');
-          } else if (nextPaymentsCount > prevPaymentsCount) {
-            showAndheriOSNotification('Andheri Payment Logged', 'A subcontractor payout was recorded.', 'andheri-pay-sync');
+        if (data.status === 'empty' || !data.state) {
+          if (!_pendingLocalWrite) {
+            setSyncStatus('synced');
+            pushToGoogleSheet(true);
           }
+          return true;
         }
-        _hasAndheriBaseline = true;
-        _lastAndheriSnap = nextSnap;
-        state = normalizedIncoming;
-        setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
-        syncAndheriNotifMetaToSw();
-        refreshAll();
-        if (!silent) showToast('Loaded data from Google Sheets');
-        return true;
-      }
 
-      setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
-      return false;
+        const incoming = typeof data.state === 'string' ? repairAndParseJSON(data.state) : data.state;
+        if (incoming && incoming.floors) {
+          const normalizedIncoming = normalizeStateData(incoming);
+          const incomingDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), normalizedIncoming).done;
+          const currentDone = computeStats(new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; })), state).done;
+
+          if (!_hydratedFromCache && incomingDone === 0 && currentDone > 0) {
+            setSyncStatus('synced');
+            pushToGoogleSheet(true);
+            return true;
+          }
+
+          if (silent && (_pendingLocalWrite || _pushInFlight || isAndheriBusyEditing())) {
+            setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+            return true;
+          }
+
+          const nextSnap = JSON.stringify(normalizedIncoming);
+          recordTwoStageBackup(normalizedIncoming);
+
+          if (silent && _lastAndheriSnap && nextSnap === _lastAndheriSnap) {
+            _hasAndheriBaseline = true;
+            setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+            return true;
+          }
+
+          const prevPaymentsCount = Array.isArray(state.payments) ? state.payments.length : 0;
+          const nextPaymentsCount = Array.isArray(normalizedIncoming.payments) ? normalizedIncoming.payments.length : 0;
+          if (_hasAndheriBaseline && silent) {
+            if (incomingDone !== currentDone) {
+              showAndheriOSNotification('Andheri Doors Updated', `${incomingDone} doors marked done.`, 'andheri-doors-sync');
+            } else if (nextPaymentsCount > prevPaymentsCount) {
+              showAndheriOSNotification('Andheri Payment Logged', 'A subcontractor payout was recorded.', 'andheri-pay-sync');
+            }
+          }
+          _hasAndheriBaseline = true;
+          _lastAndheriSnap = nextSnap;
+          state = normalizedIncoming;
+          setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+          syncAndheriNotifMetaToSw();
+          refreshAll();
+          if (!silent) showToast('Loaded data from Google Sheets');
+          return true;
+        }
+
+        setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
+        return false;
+      } finally {
+        _pullInFlight = false;
+      }
     }
 
     async function pushToGoogleSheet(silent) {
@@ -1566,6 +1619,7 @@
               _lastAndheriSnap = snapshotJson;
               saveStateCacheOnly(state);
               setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
+              syncAndheriNotifMetaToSw();
               if (!silent) showToast('Synced to Google Sheets');
               return true;
             }
@@ -1585,11 +1639,12 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
         });
-        if (_localMutationSeq === pushSeq) setDirtyFlag(false);
+        // Opaque no-cors request cannot confirm server write; preserve _pendingLocalWrite until verified.
         _lastAndheriSnap = snapshotJson;
         saveStateCacheOnly(state);
-        setSyncStatus(_pendingLocalWrite ? 'syncing' : 'synced');
-        if (!silent) showToast('Saved to Google Sheets');
+        setSyncStatus('syncing');
+        syncAndheriNotifMetaToSw();
+        if (!silent) showToast('Saved to Google Sheets (unverified CORS)');
         return true;
       } catch (netErr) {
         setSyncStatus('error');
@@ -1818,7 +1873,7 @@
       const idx = state.subcontractors.findIndex(function(s) { return s.id === subId; });
       if (idx < 0) return null;
       const sub = state.subcontractors[idx];
-      if (sub.color) return sub.color;
+      if (sub.color && /^#[0-9a-fA-F]{3,8}$/.test(String(sub.color).trim())) return sub.color;
       return CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
     }
 
@@ -1893,22 +1948,28 @@
 
     function normalizeStateData(loaded) {
       if (!loaded || !loaded.floors) return createInitialState();
-      const base = createInitialState();
+      let base = null;
+      const getBase = function() {
+        if (!base) base = createInitialState();
+        return base;
+      };
       if (!loaded.doorRates) loaded.doorRates = { main: 0, bedroom: 0, bathroom: 0 };
       if (!Array.isArray(loaded.payments)) loaded.payments = [];
-      if (!Array.isArray(loaded.subcontractors)) loaded.subcontractors = base.subcontractors;
+      if (!Array.isArray(loaded.subcontractors)) loaded.subcontractors = getBase().subcontractors;
       loaded.subcontractors.forEach(function(s, idx) {
-        if (!s.color) s.color = CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
+        if (!s.color || !/^#[0-9a-fA-F]{3,8}$/.test(String(s.color).trim())) {
+          s.color = CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
+        }
       });
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         if (!loaded.floors[f] || !loaded.floors[f].flats) {
-          loaded.floors[f] = base.floors[f];
+          loaded.floors[f] = getBase().floors[f];
           continue;
         }
         for (let n = 1; n <= 6; n++) {
           const fl = loaded.floors[f].flats[n];
           if (!fl || !Array.isArray(fl.doors)) {
-            loaded.floors[f].flats[n] = base.floors[f].flats[n];
+            loaded.floors[f].flats[n] = getBase().floors[f].flats[n];
             continue;
           }
           fl.doors.forEach(function(d) {
@@ -1929,7 +1990,7 @@
       _localMutationSeq++;
       setDirtyFlag(true);
       setSyncStatus('syncing');
-      saveStateCacheOnly(state);
+      recordTwoStageBackup(state);
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(function() {
         pushToGoogleSheet(true);
@@ -2132,14 +2193,22 @@
 
       if (tab === 'walk') {
         renderWalkTab();
-        if (walkMode !== '2d') { initWalk3D(); resizeWalk3D(); buildWalk3DFloor(); }
+        if (walkMode !== '2d') {
+          const isNewWalk = !wRenderer;
+          initWalk3D();
+          resizeWalk3D();
+          if (!isNewWalk) buildWalk3DFloor();
+          requestRender3D();
+        }
       } else if (tab === 'floors') {
         towerHighlightedFloor = activeFloor;
         renderFloorsTab();
         updateTowerSelectionUI();
+        const isNewTower = !tRenderer;
         initTower3D();
         resizeTower3D();
-        buildTower3D();
+        if (!isNewTower) buildTower3D();
+        requestRender3D();
       } else if (tab === 'calendar') {
         renderCalendarTab();
       } else if (tab === 'summary') {
@@ -2192,7 +2261,7 @@
     // =========================================================================
     // 5. FLOOR PLAN TAB (2D INTERACTIVE ARCHITECTURAL SVG + 3D CUTAWAY)
     // =========================================================================
-    function setWalkMode(mode) {
+    function setWalkMode(mode, skipRender) {
       walkMode = mode;
       const btn2d = document.getElementById('mode-btn-2d');
       const btnCut = document.getElementById('mode-btn-cutaway');
@@ -2206,13 +2275,15 @@
       document.getElementById('view-3d-wrap').classList.toggle('hidden', mode === '2d');
 
       if (mode === '2d') {
-        render2DSVG();
+        if (!skipRender) render2DSVG();
       } else {
         setTimeout(function() {
+          const isNewWalk = !wRenderer;
           initWalk3D();
           resizeWalk3D();
-          buildWalk3DFloor();
+          if (!isNewWalk) buildWalk3DFloor();
           setCutawayPreset('3d');
+          requestRender3D();
         }, 40);
       }
     }
@@ -2679,6 +2750,7 @@
       wCamera.aspect = w / h;
       wCamera.updateProjectionMatrix();
       wRenderer.setSize(w, h);
+      requestRender3D();
     }
 
     function updateWalk3DCamera() {
@@ -2690,6 +2762,7 @@
         wTarget.z + wSpherical.radius * sinPhi * Math.cos(wSpherical.theta)
       );
       wCamera.lookAt(wTarget);
+      requestRender3D();
     }
 
     function zoomWalk3D(delta) {
@@ -2826,6 +2899,7 @@
 
     function select3DRoom(unitKey, preserveCamera) {
       if (!wFloorGroup) return;
+      requestRender3D();
       const units = getFloorUnits(activeFloor);
       const u = units.find(function(item) { return item.unitKey === unitKey; });
       if (!u) return;
@@ -2923,6 +2997,7 @@
 
     function buildWalk3DFloor() {
       if (!wFloorGroup) return;
+      requestRender3D();
       while (wFloorGroup.children.length > 0) {
         const ch = wFloorGroup.children[0];
         wFloorGroup.remove(ch);
@@ -3135,6 +3210,7 @@
       tCamera.aspect = w / h;
       tCamera.updateProjectionMatrix();
       tRenderer.setSize(w, h);
+      requestRender3D();
     }
 
     function updateTowerCamera() {
@@ -3146,6 +3222,7 @@
         tTarget.z + tSpherical.radius * sinPhi * Math.cos(tSpherical.theta)
       );
       tCamera.lookAt(tTarget);
+      requestRender3D();
     }
 
     function zoomTower3D(delta) {
@@ -3169,6 +3246,7 @@
 
     function buildTower3D() {
       if (!tTowerGroup) return;
+      requestRender3D();
       while (tTowerGroup.children.length > 0) {
         const ch = tTowerGroup.children[0];
         tTowerGroup.remove(ch);
@@ -3318,7 +3396,7 @@
       const subSel = document.getElementById('drawer-sub-select');
       subSel.innerHTML = '<option value="">— Unassigned —</option>' +
         state.subcontractors.map(function(s) {
-          return `<option value="${s.id}" ${door.subcontractorId === s.id ? 'selected' : ''}>${s.name}</option>`;
+          return `<option value="${escapeHtml(s.id)}" ${door.subcontractorId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
         }).join('');
       document.getElementById('drawer-date-input').value = door.date || '';
 
@@ -3993,7 +4071,7 @@
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${d.badge}">
             <div class="min-w-0">
               <div class="text-xs font-extrabold truncate">${d.title}</div>
-              <div class="text-[11px] font-semibold opacity-80 truncate">${subText}</div>
+              <div class="text-[11px] font-semibold opacity-80 truncate">${escapeHtml(subText)}</div>
             </div>
             ${d.canRestore && exists
               ? `<button type="button" onclick="restoreBackupVersion('${d.key}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-[11px] font-extrabold shadow-xs shrink-0 active:scale-95">Restore</button>`
@@ -4025,7 +4103,7 @@
       if (!confirm('Restore database to the "' + label + '" backup version?\n\nYour current New/Edit data will automatically move to Old before restoring.')) return;
 
       // Prefer server Sheet backup tab if available
-      if (_serverBackupsMeta && _serverBackupsMeta[slot] && _serverBackupsMeta[slot].exists) {
+      if (navigator.onLine && _serverBackupsMeta && _serverBackupsMeta[slot] && _serverBackupsMeta[slot].exists) {
         try {
           clearTimeout(syncDebounceTimer);
           _localMutationSeq++;
@@ -4036,6 +4114,7 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: 'restore', slot: slot })
           });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = JSON.parse(await res.text());
           if (data && data.status === 'ok' && data.state) {
             const restoredSrv = normalizeStateData(data.state);
@@ -4045,6 +4124,7 @@
             setDirtyFlag(false);
             saveStateCacheOnly(state);
             setSyncStatus('synced');
+            syncAndheriNotifMetaToSw();
             refreshAll();
             fetchServerBackupMeta();
             renderBackupVersionsList();
@@ -4053,27 +4133,33 @@
           }
           throw new Error((data && data.message) || 'Restore failed');
         } catch (err) {
-          setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
-          showToast('Sheet restore failed — check connection');
-          return;
+          // Fall back cleanly to local backup ring if network/CORS interrupted
         }
       }
 
       // Local ring restore + push to Sheet
-      const ring = readBackupRing();
-      const chosen = ring[slot];
-      if (!chosen || !chosen.json) {
-        showToast('No snapshot found for ' + label);
-        return;
+      try {
+        const ring = readBackupRing();
+        const chosen = ring[slot];
+        if (!chosen || !chosen.json) {
+          showToast('No snapshot found for ' + label);
+          return;
+        }
+        const parsed = repairAndParseJSON(chosen.json);
+        if (!parsed || !parsed.floors) throw new Error('Invalid local snapshot');
+        const restored = normalizeStateData(parsed);
+        clearTimeout(syncDebounceTimer);
+        state = restored;
+        recordTwoStageBackup(state);
+        saveState();
+        syncAndheriNotifMetaToSw();
+        refreshAll();
+        renderBackupVersionsList();
+        showToast('Restored "' + label + '" backup');
+      } catch (locErr) {
+        setSyncStatus(_pendingLocalWrite ? 'error' : 'synced');
+        showToast('Restore failed — backup snapshot invalid');
       }
-      const restored = normalizeStateData(repairAndParseJSON(chosen.json));
-      clearTimeout(syncDebounceTimer);
-      state = restored;
-      recordTwoStageBackup(state);
-      saveState();
-      refreshAll();
-      renderBackupVersionsList();
-      showToast('Restored "' + label + '" backup');
     }
 
     async function copyAppsScriptCode() {
@@ -4105,7 +4191,7 @@
       const wrap = document.getElementById('pay-worker-select-wrap');
       const sel = document.getElementById('pay-worker-select');
       sel.innerHTML = state.subcontractors.map(function(s) {
-        return `<option value="${s.id}" ${s.id === selectedWorkerId ? 'selected' : ''}>${s.name}</option>`;
+        return `<option value="${escapeHtml(s.id)}" ${s.id === selectedWorkerId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
       }).join('');
       wrap.classList.remove('hidden');
       document.getElementById('payment-modal-title').textContent = '💸 Record Payment Given';
@@ -4386,7 +4472,11 @@
     }
 
     function deleteWorker(id) {
+      if (id === 'sub-inhouse') { showToast('In-House Team is required for Hajiri integration'); return; }
       if (state.subcontractors.length <= 1) { showToast('Keep at least 1 worker'); return; }
+      const sub = state.subcontractors.find(function(s) { return s.id === id; });
+      const label = sub ? sub.name : 'this subcontractor';
+      if (!confirm('Remove "' + label + '"? Their assigned doors will become Unassigned and their payments removed.')) return;
       state.subcontractors = state.subcontractors.filter(function(s) { return s.id !== id; });
       if (Array.isArray(state.payments)) {
         state.payments = state.payments.filter(function(p) { return p.subcontractorId !== id; });
@@ -4862,9 +4952,14 @@
       }
     }
 
+    window._needsRender3D = true;
+    function requestRender3D() { window._needsRender3D = true; }
+
     function animateLoop() {
       requestAnimationFrame(animateLoop);
+      let shouldRender = Boolean(window._needsRender3D);
       if (wDoorAnims.length > 0) {
+        shouldRender = true;
         const now = performance.now();
         for (let i = wDoorAnims.length - 1; i >= 0; i--) {
           const a = wDoorAnims[i];
@@ -4877,6 +4972,8 @@
           if (t >= 1) wDoorAnims.splice(i, 1);
         }
       }
+      if (!shouldRender) return;
+      window._needsRender3D = false;
       if (wRenderer && wScene && wCamera && !document.getElementById('view-3d-wrap').classList.contains('hidden')) {
         wRenderer.render(wScene, wCamera);
       }
@@ -4968,7 +5065,7 @@
       try {
         if ('caches' in window && htmlToCache) {
           const keys = await caches.keys();
-          await Promise.all(keys.map(function(k) {
+          await Promise.all(keys.filter(function(k) { return k !== 'andheri-notif-meta-v1'; }).map(function(k) {
             return caches.open(k).then(function(c) {
               return Promise.all([
                 c.put('./index.html', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })),
@@ -5028,13 +5125,18 @@
 
     document.addEventListener('visibilitychange', function() {
       if (document.visibilityState === 'visible') {
-        pullFromGoogleSheet(true);
+        if (_pendingLocalWrite && navigator.onLine) {
+          pushToGoogleSheet(true).then(function() { if (!_pendingLocalWrite) pullFromGoogleSheet(true); });
+        } else {
+          pullFromGoogleSheet(true);
+        }
         checkAndheriAppUpdate();
       }
     });
 
     window.addEventListener('focus', function() {
-      pullFromGoogleSheet(true);
+      if (_pendingLocalWrite && navigator.onLine) pushToGoogleSheet(true);
+      else pullFromGoogleSheet(true);
     });
 
     window.addEventListener('resize', function() {
@@ -5068,7 +5170,7 @@
       updateAndheriInstallBtn();
       updateAndheriAlertsBtn();
       updateViewportLayout();
-      setWalkMode('2d');
+      setWalkMode('2d', true);
       switchTab('walk');
       updateHeader();
       animateLoop();
@@ -5080,8 +5182,9 @@
       setTimeout(fetchHajiriForAndheri, 650);
       setTimeout(checkAndheriAppUpdate, 2500);
       setInterval(function() {
-        if (document.visibilityState === 'visible' && !_pendingLocalWrite) {
-          pullFromGoogleSheet(true);
+        if (document.visibilityState === 'visible') {
+          if (_pendingLocalWrite && navigator.onLine) pushToGoogleSheet(true);
+          else if (!_pendingLocalWrite) pullFromGoogleSheet(true);
         }
         if (_updatePendingReload) {
           tryPerformAndheriReload(null);
