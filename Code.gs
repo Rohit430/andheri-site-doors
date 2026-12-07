@@ -18,6 +18,9 @@ var CHUNK_SIZE = 45000;
 var CACHE_KEY_PREFIX = 'andheri_state_v3_';
 var CACHE_TTL_SEC = 21600; // 6 hours
 var CACHE_CHUNK_CHARS = 30000; // Safe even for 100% 3-byte Hindi UTF-8 strings (< 90KB)
+var PUSH_RELAY_URL = '';
+var PUSH_RELAY_SECRET = '';
+var NTFY_TOPIC = '';
 
 function doGet(e) {
   try {
@@ -82,6 +85,10 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var payload = JSON.parse(e.postData.contents);
 
+    if (payload && payload.action === 'subscribePush') {
+      return sendOutput(e, saveAndheriPushSub(ss, payload));
+    }
+
     // Handle direct server-side restore request
     if (payload && payload.action === 'restore') {
       var targetTab = payload.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
@@ -139,6 +146,33 @@ function commitWithTwoStageBackup(ss, state, newJsonStr) {
 
   // Sync human-readable sheets
   syncReadableTabs(ss, state);
+  try {
+    if (currentRaw && currentRaw !== newJsonStr) {
+      var prevSt = parseJsonSafe(currentRaw);
+      var countDone = function(sObj) {
+        var c = 0;
+        if (!sObj || !sObj.floors) return 0;
+        for (var f = 1; f <= 22; f++) {
+          var fl = sObj.floors[f];
+          if (!fl || !fl.flats) continue;
+          for (var n = 1; n <= 6; n++) {
+            var doors = (fl.flats[n] && fl.flats[n].doors) || [];
+            doors.forEach(function(d) { if (isDoorDone(d)) c++; });
+          }
+        }
+        return c;
+      };
+      var pDone = countDone(prevSt);
+      var nDone = countDone(state);
+      var pPay = (prevSt && Array.isArray(prevSt.payments)) ? prevSt.payments.length : 0;
+      var nPay = (state && Array.isArray(state.payments)) ? state.payments.length : 0;
+      if (nDone !== pDone) {
+        dispatchAndheriPush(ss, 'Andheri Doors Updated', nDone + ' doors marked complete.', 'andheri-doors');
+      } else if (nPay > pPay && state.payments[nPay - 1]) {
+        dispatchAndheriPush(ss, 'Andheri Payment Logged', 'Payment ₹' + (Number(state.payments[nPay - 1].amount) || 0), 'andheri-pay');
+      }
+    }
+  } catch (_) {}
 }
 
 function readTabJson(ss, sheetName) {
@@ -368,4 +402,67 @@ function sendOutput(e, obj) {
   return ContentService
     .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function saveAndheriPushSub(ss, body) {
+  if (!body || !body.subscription || !body.subscription.endpoint) {
+    return { status: 'error', message: 'Missing push subscription' };
+  }
+  var sheet = ss.getSheetByName('PushSubs');
+  if (!sheet) {
+    sheet = ss.insertSheet('PushSubs');
+    sheet.getRange(1, 1, 1, 5).setValues([['Endpoint', 'Role', 'WorkerId', 'SubscriptionJSON', 'UpdatedAt']]);
+    sheet.setFrozenRows(1);
+  }
+  var ep = String(body.subscription.endpoint);
+  var subJson = JSON.stringify(body.subscription);
+  var nowStr = new Date().toISOString();
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    var rows = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === ep) {
+        sheet.getRange(i + 2, 1, 1, 5).setValues([[ep, 'owner', 'andheri', subJson, nowStr]]);
+        return { status: 'ok', updated: true };
+      }
+    }
+  }
+  sheet.appendRow([ep, 'owner', 'andheri', subJson, nowStr]);
+  return { status: 'ok', saved: true };
+}
+
+function dispatchAndheriPush(ss, title, body, tag) {
+  var props = PropertiesService.getScriptProperties();
+  var relayUrl = String(props.getProperty('PUSH_RELAY_URL') || PUSH_RELAY_URL || '').trim();
+  var relaySecret = String(props.getProperty('PUSH_RELAY_SECRET') || PUSH_RELAY_SECRET || '').trim();
+  var ntfyTopic = String(props.getProperty('NTFY_TOPIC') || NTFY_TOPIC || '').trim();
+  if (ntfyTopic) {
+    try {
+      UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(ntfyTopic), {
+        method: 'post',
+        payload: String(body || ''),
+        headers: { 'Title': String(title || 'Andheri Site (Doors)'), 'Tags': 'door' },
+        muteHttpExceptions: true
+      });
+    } catch (_) {}
+  }
+  if (!relayUrl) return;
+  var sheet = ss.getSheetByName('PushSubs');
+  if (!sheet || sheet.getLastRow() <= 1) return;
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
+  var subs = [];
+  rows.forEach(function(r) { if (r[3]) { try { subs.push(JSON.parse(r[3])); } catch (_) {} } });
+  if (subs.length === 0) return;
+  try {
+    UrlFetchApp.fetch(relayUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: relaySecret ? { 'X-Relay-Secret': relaySecret } : {},
+      payload: JSON.stringify({
+        subscriptions: subs,
+        payload: { title: title, body: body, tag: tag || 'andheri-push', url: 'https://rohit430.github.io/andheri-site-doors/' }
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (_) {}
 }
