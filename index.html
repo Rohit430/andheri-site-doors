@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-09-03" />
+  <meta name="app-build" content="2026-12-09-04" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -216,6 +216,9 @@
               </button>
               <button onclick="openBulkModal()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs md:text-sm font-extrabold active:scale-95">
                 ⚡ Bulk
+              </button>
+              <button type="button" id="walk-unverified-btn" onclick="toggleWalkUnverifiedOnly()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs md:text-sm font-extrabold active:scale-95 transition-colors" title="Show only Done doors waiting Dad's verification check">
+                ⏳ Unverified (0)
               </button>
             </div>
 
@@ -495,6 +498,9 @@
           </div>
         </div>
 
+        <!-- Pending Dad Check Banner (Unverified Done Doors) -->
+        <div id="sum-pending-verify-bar" class="hidden"></div>
+
         <!-- Door Type Breakdown + Subcontractor Summary -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5">
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-4">
@@ -672,6 +678,17 @@
               Mark Done
             </button>
           </div>
+        </div>
+
+        <!-- Level-1 Verification Card (Dad Handover & Payment Check) -->
+        <div id="drawer-verify-card" class="hidden rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-colors">
+          <div class="min-w-0">
+            <div id="drawer-verify-title" class="text-xs font-black text-slate-900">Pending Dad Check</div>
+            <div id="drawer-verify-sub" class="text-[11px] font-semibold text-slate-500 mt-0.5">Verify after Dad checks completed work</div>
+          </div>
+          <button type="button" id="drawer-verify-btn" onclick="toggleDrawerDoorVerified()" class="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs active:scale-95 transition-all shrink-0">
+            ✓ Mark Verified
+          </button>
         </div>
 
         <!-- Daily Work Steps: Door, Frame, Handle, Lock, Magnet -->
@@ -966,6 +983,16 @@
             <button type="button" id="exp-lang-hi" onclick="setExportLang('hi')" class="px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition-all">हिंदी (Hindi)</button>
           </div>
           <button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+        </div>
+      </div>
+
+      <!-- Verification Filter Toggle before Export -->
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Include Doors:</span>
+        <div id="export-verify-filter" class="flex items-center bg-white p-1 rounded-xl border border-slate-200 gap-0.5">
+          <button type="button" id="exp-ver-all" onclick="setExportVerifyMode('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-xs transition-all">All Done</button>
+          <button type="button" id="exp-ver-verified" onclick="setExportVerifyMode('verified')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-700 hover:text-slate-900 transition-all">✓ Verified Only</button>
+          <button type="button" id="exp-ver-unverified" onclick="setExportVerifyMode('unverified')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-700 hover:text-slate-900 transition-all">⏳ Unverified</button>
         </div>
       </div>
 
@@ -1964,8 +1991,12 @@
           if (ids.has(d.id)) {
             d.done = true;
             d.steps = makeDoorSteps(true, '', '');
+            d.verified = true;
+            d.verifiedDate = '';
           } else if (!d.steps) {
             d.steps = makeDoorSteps(false, '', '');
+            d.verified = false;
+            d.verifiedDate = '';
           }
           d.frameNeeded = true;
         });
@@ -1975,6 +2006,8 @@
           floors[ff].flats[nn].doors.forEach(function(d) {
             if (!d.steps) d.steps = makeDoorSteps(Boolean(d.done), d.subcontractorId || '', d.date || '');
             if (typeof d.frameNeeded !== 'boolean') d.frameNeeded = true;
+            if (typeof d.verified !== 'boolean') d.verified = false;
+            if (typeof d.verifiedDate !== 'string') d.verifiedDate = '';
           });
         }
       }
@@ -2000,6 +2033,7 @@
     let activeFloor = 1;
     let towerHighlightedFloor = 1;
     let walkMode = '2d';
+    let walkUnverifiedOnly = false;
     let zoomed2DTarget = 'lobby';
     let active3DFlatKey = null;
     let drawerCtx = null;
@@ -2138,16 +2172,18 @@
 
     function getDoorVisualStyle(door) {
       const done = isDoorDone(door);
+      const verified = isDoorVerified(door);
       const subColor = getSubcontractorColor(door.subcontractorId);
       const initials = getSubcontractorInitials(door.subcontractorId);
       if (done) {
         return {
-          fill: '#10b981',
-          stroke: subColor || '#ffffff',
-          strokeWidth: subColor ? 3.5 : 2.5,
-          badgeColor: subColor || '#059669',
+          fill: verified ? '#0f766e' : '#10b981',
+          stroke: subColor || (verified ? '#ffffff' : '#f59e0b'),
+          strokeWidth: (subColor || !verified) ? 3.5 : 2.5,
+          badgeColor: subColor || (verified ? '#0f766e' : '#d97706'),
           initials: initials,
-          done: true
+          done: true,
+          verified: verified
         };
       }
       if (subColor) {
@@ -2157,7 +2193,8 @@
           strokeWidth: 3.5,
           badgeColor: subColor,
           initials: initials,
-          done: false
+          done: false,
+          verified: false
         };
       }
       return {
@@ -2166,7 +2203,8 @@
         strokeWidth: 2.5,
         badgeColor: null,
         initials: '',
-        done: false
+        done: false,
+        verified: false
       };
     }
 
@@ -2183,6 +2221,10 @@
       return 0;
     }
 
+    function isInHouseSubId(subId) {
+      return !subId || subId === 'sub-inhouse';
+    }
+
     function isDoorDone(door) {
       if (!door) return false;
       if (door.steps && door.steps.door) return Boolean(door.steps.door.done);
@@ -2190,9 +2232,36 @@
       return Boolean(door.hung && door.handle && door.lock && door.stopper);
     }
 
+    function isDoorAllInHouseWork(door) {
+      if (!door) return false;
+      const st = getDoorSteps(door);
+      if (!st.door.done) return false;
+      return STEP_KEYS.every(function(sk) {
+        const s = st[sk];
+        return !s || !s.done || isInHouseSubId(s.subId);
+      });
+    }
+
+    function isDoorVerified(door) {
+      return Boolean(door && isDoorDone(door) && door.verified);
+    }
+
+    function isDoorUnverifiedCheckItem(door) {
+      if (!door || isDoorVerified(door)) return false;
+      if (isDoorDone(door)) return true;
+      const st = getDoorSteps(door);
+      return STEP_KEYS.some(function(sk) {
+        return st[sk] && st[sk].done && st[sk].subId && !isInHouseSubId(st[sk].subId);
+      });
+    }
+
     function setDoorDone(door, val) {
       const st = getDoorSteps(door);
       st.door.done = Boolean(val);
+      if (!st.door.done) {
+        door.verified = false;
+        door.verifiedDate = '';
+      }
       syncDoorLegacyMirrors(door);
     }
 
@@ -2246,6 +2315,13 @@
           }
           fl.doors.forEach(function(d) {
             getDoorSteps(d);
+            if (typeof d.verified !== 'boolean') {
+              d.verified = isDoorAllInHouseWork(d);
+              d.verifiedDate = d.verified ? (d.date || '') : '';
+            } else {
+              d.verified = Boolean(d.verified && isDoorDone(d));
+              d.verifiedDate = typeof d.verifiedDate === 'string' ? d.verifiedDate : '';
+            }
             syncDoorLegacyMirrors(d);
           });
         }
@@ -2374,7 +2450,7 @@
 
     function computeStats(floorFilterSet, targetState) {
       const stObj = targetState || state;
-      let total = 0, done = 0, jodiCount = 0;
+      let total = 0, done = 0, verifiedDoors = 0, jodiCount = 0;
       const stepTotals = { door: 0, frame: 0, frameNeeded: 0, handle: 0, lock: 0, magnet: 0 };
       const byType = {
         main: { label: 'Main Doors', total: 0, done: 0, color: 'bg-indigo-500' },
@@ -2383,7 +2459,7 @@
       };
       const bySub = {};
       (Array.isArray(stObj.subcontractors) ? stObj.subcontractors : []).forEach(function(s) {
-        bySub[s.id] = { total: 0, done: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0 };
+        bySub[s.id] = { total: 0, done: 0, verifiedDone: 0, pendingDone: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0, pendingEarned: 0, allEarned: 0 };
       });
 
       const prevState = state;
@@ -2397,10 +2473,12 @@
             u.doors.forEach(function(d) {
               const steps = getDoorSteps(d);
               const complete = Boolean(steps.door.done);
+              const verified = Boolean(complete && d.verified);
               total++;
               if (complete) {
                 done++;
                 stepTotals.door++;
+                if (verified) verifiedDoors++;
               }
               if (steps.frame.done) stepTotals.frame++;
               if (d.frameNeeded || steps.frame.done) stepTotals.frameNeeded++;
@@ -2420,9 +2498,13 @@
                 const stp = steps[sk];
                 if (!stp || !stp.done || !stp.subId || !bySub[stp.subId]) return;
                 const amt = getSubStepRate(stp.subId, d.type, sk, stp.date);
-                bySub[stp.subId].earned += amt;
+                bySub[stp.subId].allEarned += amt;
+                if (verified) bySub[stp.subId].earned += amt;
+                else bySub[stp.subId].pendingEarned += amt;
                 if (sk === 'door') {
                   bySub[stp.subId].done++;
+                  if (verified) bySub[stp.subId].verifiedDone++;
+                  else bySub[stp.subId].pendingDone++;
                   if (bySub[stp.subId][d.type] !== undefined) bySub[stp.subId][d.type]++;
                 } else {
                   bySub[stp.subId][sk]++;
@@ -2437,6 +2519,8 @@
       return {
         total: total,
         done: done,
+        verifiedDoors: verifiedDoors,
+        unverifiedDoneDoors: Math.max(0, done - verifiedDoors),
         remaining: total - done,
         pct: total ? Math.round((done / total) * 100) : 0,
         jodiCount: jodiCount,
@@ -2592,6 +2676,47 @@
       }
     }
 
+    function getBuildingUnverifiedDoneCount() {
+      let c = 0;
+      for (let f = 1; f <= TOTAL_FLOORS; f++) {
+        getFloorUnits(f).forEach(function(u) {
+          u.doors.forEach(function(d) {
+            if (isDoorUnverifiedCheckItem(d)) c++;
+          });
+        });
+      }
+      return c;
+    }
+
+    function toggleWalkUnverifiedOnly() {
+      walkUnverifiedOnly = !walkUnverifiedOnly;
+      if (walkUnverifiedOnly) {
+        const curHas = getFloorUnits(activeFloor).some(function(u) { return u.doors.some(isDoorUnverifiedCheckItem); });
+        if (!curHas) {
+          for (let f = 1; f <= TOTAL_FLOORS; f++) {
+            if (getFloorUnits(f).some(function(u) { return u.doors.some(isDoorUnverifiedCheckItem); })) {
+              activeFloor = f;
+              break;
+            }
+          }
+        }
+      }
+      if (walkMode === 'cutaway') buildWalk3DFloor();
+      renderWalkTab();
+    }
+
+    function openUnverifiedWalk() {
+      walkUnverifiedOnly = true;
+      for (let f = 1; f <= TOTAL_FLOORS; f++) {
+        if (getFloorUnits(f).some(function(u) { return u.doors.some(isDoorUnverifiedCheckItem); })) {
+          activeFloor = f;
+          break;
+        }
+      }
+      zoomed2DTarget = 'lobby';
+      switchTab('walk');
+    }
+
     function renderWalkTab() {
       const sel = document.getElementById('walk-floor-select');
       if (sel.options.length === 0) {
@@ -2613,6 +2738,17 @@
           : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs md:text-sm font-extrabold active:scale-95 transition-colors';
       }
 
+      const unverCount = getBuildingUnverifiedDoneCount();
+      const unvBtn = document.getElementById('walk-unverified-btn');
+      if (unvBtn) {
+        unvBtn.textContent = `⏳ Unverified (${unverCount})`;
+        unvBtn.className = walkUnverifiedOnly
+          ? 'px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95 transition-colors'
+          : (unverCount > 0
+            ? 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs md:text-sm font-extrabold active:scale-95 transition-colors'
+            : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs md:text-sm font-extrabold active:scale-95 transition-colors');
+      }
+
       const units = getFloorUnits(activeFloor);
       const pillsEl = document.getElementById('quick-walk-pills');
       const isLobby = zoomed2DTarget === 'lobby';
@@ -2623,14 +2759,16 @@
       `;
       units.forEach(function(u) {
         const st = getUnitStats(u);
+        const flatUnv = u.doors.filter(isDoorUnverifiedCheckItem).length;
         const isSelected = zoomed2DTarget === u.unitKey;
+        const dimPill = walkUnverifiedOnly && flatUnv === 0;
         const dotColor = st.done === st.total ? 'bg-emerald-500' : (st.done > 0 ? 'bg-amber-400' : 'bg-slate-300');
         html += `
           <button onclick="focusWalkFlat('${u.unitKey}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold border flex items-center gap-1.5 transition-all active:scale-95 ${
-            isSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-          }">
-            <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-white' : dotColor}"></span>
-            <span>${u.shortTitle}</span>
+            isSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : (flatUnv > 0 && walkUnverifiedOnly ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50')
+          } ${dimPill ? 'opacity-45' : ''}">
+            <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-white' : (flatUnv > 0 && walkUnverifiedOnly ? 'bg-amber-500' : dotColor)}"></span>
+            <span>${u.shortTitle}${walkUnverifiedOnly && flatUnv > 0 ? ' (' + flatUnv + ')' : ''}</span>
           </button>
         `;
       });
@@ -2699,13 +2837,14 @@
 
     function svgDoorBtn(floor, unitKey, doorIdx, x, y, door, shortLabel) {
       const vis = getDoorVisualStyle(door);
-      const badge = vis.done ? '✓ Done' : 'Pending';
+      const badge = vis.done ? (vis.verified ? '✓ Verified' : '⏳ Check') : 'Pending';
+      const isDim = walkUnverifiedOnly && !isDoorUnverifiedCheckItem(door);
       const marker = vis.initials
         ? `<circle cx="${x + 31}" cy="${y - 13}" r="9" fill="${vis.badgeColor}" stroke="#ffffff" stroke-width="1.5"/>
            <text x="${x + 31}" y="${y - 10}" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="900">${escapeHtml(vis.initials)}</text>`
         : '';
       return `
-        <g class="svg-door-group" onclick="openDoorDrawer(${floor}, ${escAttrJson(unitKey)}, ${doorIdx})">
+        <g class="svg-door-group" ${isDim ? 'opacity="0.22"' : ''} onclick="openDoorDrawer(${floor}, ${escAttrJson(unitKey)}, ${doorIdx})">
           <rect x="${x - 36}" y="${y - 16}" width="72" height="32" rx="10" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="${vis.strokeWidth}"/>
           <text x="${x}" y="${y - 2}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">${escapeHtml(shortLabel)}</text>
           <text x="${x}" y="${y + 11}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">${badge}</text>
@@ -2724,12 +2863,18 @@
 
       function flatShell(u, x, y, w, h, titleX, titleY) {
         const st = getUnitStats(u);
-        const border = st.done === st.total ? '#10b981' : (st.done > 0 ? '#f59e0b' : '#94a3b8');
-        const bg = st.done === st.total ? '#ecfdf5' : '#ffffff';
+        const flatUnv = u.doors.filter(isDoorUnverifiedCheckItem).length;
+        const dimFlat = walkUnverifiedOnly && flatUnv === 0;
+        const border = (walkUnverifiedOnly && flatUnv > 0)
+          ? '#f59e0b'
+          : (st.done === st.total ? '#10b981' : (st.done > 0 ? '#f59e0b' : '#94a3b8'));
+        const bg = (walkUnverifiedOnly && flatUnv > 0)
+          ? '#fffbeb'
+          : (st.done === st.total ? '#ecfdf5' : '#ffffff');
         return `
-          <g class="svg-flat-card" onclick="zoom2DFlat('${u.unitKey}')">
+          <g class="svg-flat-card" ${dimFlat ? 'opacity="0.35"' : ''} onclick="zoom2DFlat('${u.unitKey}')">
             <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${bg}" stroke="${border}" stroke-width="2.5"/>
-            <text x="${titleX}" y="${titleY}" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="900">${u.shortTitle} 🔍</text>
+            <text x="${titleX}" y="${titleY}" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="900">${u.shortTitle}${walkUnverifiedOnly && flatUnv > 0 ? ' (' + flatUnv + ')' : ' 🔍'}</text>
           </g>
         `;
       }
@@ -3251,7 +3396,7 @@
         if (!door) return;
         const vis = getDoorVisualStyle(door);
         const done = vis.done;
-        const leafHex = done ? 0x10b981 : 0x94a3b8;
+        const leafHex = done ? (vis.verified ? 0x0f766e : 0x10b981) : 0x94a3b8;
         const frameHex = vis.badgeColor ? parseInt(vis.badgeColor.replace('#', ''), 16) : 0x334155;
 
         const group = new THREE.Group();
@@ -3679,12 +3824,14 @@
 
       document.getElementById('drawer-door-pills').innerHTML = u.doors.map(function(d, idx) {
         const dDone = isDoorDone(d);
+        const dVer = isDoorVerified(d);
         const isAct = idx === drawerCtx.doorIdx;
+        const dotCls = dVer ? 'bg-teal-400' : (dDone ? 'bg-amber-400' : 'bg-slate-300');
         return `
           <button onclick="drawerCtx.doorIdx=${idx}; renderDoorDrawer();" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition-all ${
             isAct ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'
           }">
-            <span class="w-2 h-2 rounded-full ${dDone ? 'bg-emerald-400' : 'bg-slate-300'}"></span>
+            <span class="w-2 h-2 rounded-full ${dotCls}"></span>
             <span>${u.doorLabels[idx]}</span>
           </button>
         `;
@@ -3695,13 +3842,14 @@
       const stBtn = document.getElementById('drawer-status-btn');
       const miscBtn = document.getElementById('drawer-misc-all-btn');
       const isLocked = isFloorLocked;
+      const isVerified = isDoorVerified(door);
       const allHwDone = Boolean(steps.handle.done && steps.lock.done && steps.magnet.done);
       if (miscBtn) {
-        miscBtn.classList.toggle('hidden', isLocked || (done && allHwDone));
+        miscBtn.classList.toggle('hidden', isLocked || isVerified || (done && allHwDone));
       }
       if (done) {
         card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center justify-between gap-3 transition-colors';
-        stText.textContent = isLocked ? '✓ Completed (🔒 Floor Locked)' : '✓ Door Fixed';
+        stText.textContent = isLocked ? '✓ Completed (🔒 Floor Locked)' : (isVerified ? '✓ Door Fixed & Verified' : '✓ Door Fixed');
         stText.className = 'text-base font-black text-emerald-700 mt-0.5';
         stBtn.textContent = isLocked ? '🔒 Locked' : 'Set Pending';
         stBtn.className = 'px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-extrabold text-xs shadow-xs active:scale-95';
@@ -3713,6 +3861,35 @@
         stBtn.className = isLocked
           ? 'px-4 py-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs shadow-xs active:scale-95'
           : 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs active:scale-95';
+      }
+
+      const vCard = document.getElementById('drawer-verify-card');
+      const vTitle = document.getElementById('drawer-verify-title');
+      const vSub = document.getElementById('drawer-verify-sub');
+      const vBtn = document.getElementById('drawer-verify-btn');
+      if (vCard && vTitle && vSub && vBtn) {
+        if (!done) {
+          vCard.classList.add('hidden');
+        } else {
+          vCard.classList.remove('hidden');
+          if (isVerified) {
+            vCard.className = 'rounded-2xl border border-teal-300 bg-teal-50/85 p-3.5 flex items-center justify-between gap-3 transition-colors';
+            vTitle.textContent = '✓ Verified for Handover & Pay';
+            vTitle.className = 'text-xs font-black text-teal-900';
+            vSub.textContent = (door.verifiedDate ? 'Checked ' + door.verifiedDate + ' • ' : '') + 'Unverify before editing work steps';
+            vBtn.textContent = isLocked ? '🔒 Locked' : 'Unverify';
+            vBtn.className = 'px-3.5 py-2 rounded-xl bg-white border border-teal-300 text-teal-800 hover:bg-teal-100 font-extrabold text-xs shadow-xs active:scale-95 shrink-0';
+          } else {
+            vCard.className = 'rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5 flex items-center justify-between gap-3 transition-colors';
+            vTitle.textContent = '⏳ Pending Dad Check';
+            vTitle.className = 'text-xs font-black text-amber-900';
+            vSub.textContent = 'Counts toward Payable once verified';
+            vBtn.textContent = isLocked ? '🔒 Locked' : '✓ Mark Verified';
+            vBtn.className = isLocked
+              ? 'px-3.5 py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs shadow-xs shrink-0'
+              : 'px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs shadow-xs active:scale-95 shrink-0';
+          }
+        }
       }
 
       const fnCb = document.getElementById('drawer-frame-needed');
@@ -3782,6 +3959,42 @@
       return false;
     }
 
+    function isDoorVerifiedGuard(door, floor) {
+      if (isFloorLockedGuard(floor)) return true;
+      if (isDoorVerified(door)) {
+        const ok = window.confirm('This door is ✓ Verified for handover & payment. Unverify it first to make changes?');
+        if (ok) {
+          door.verified = false;
+          door.verifiedDate = '';
+          saveState();
+          renderDoorDrawer();
+          refreshAll();
+          showToast('Door unverified — you can edit now');
+        } else {
+          renderDoorDrawer();
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function toggleDrawerDoorVerified() {
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
+      const door = u.doors[drawerCtx.doorIdx];
+      if (!isDoorDone(door)) {
+        showToast('Mark door done before verifying');
+        return;
+      }
+      const next = !isDoorVerified(door);
+      door.verified = next;
+      door.verifiedDate = next ? todayISO() : '';
+      saveState();
+      renderDoorDrawer();
+      refreshAll();
+      showToast(next ? '✓ Door verified for handover & payable' : 'Door verification removed');
+    }
+
     function getDefaultStepSubId(door, stepKey) {
       const steps = getDoorSteps(door);
       return (steps[stepKey] && steps[stepKey].subId) ||
@@ -3792,9 +4005,10 @@
     }
 
     function toggleDrawerDoorDone() {
-      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      if (!drawerCtx) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
+      if (isDoorVerifiedGuard(door, drawerCtx.floor)) return;
       const steps = getDoorSteps(door);
       const nextDone = !Boolean(steps.door.done);
       steps.door.done = nextDone;
@@ -3803,6 +4017,8 @@
         if (!steps.door.date) steps.door.date = todayISO();
       } else {
         steps.door.date = '';
+        door.verified = false;
+        door.verifiedDate = '';
       }
       syncDoorLegacyMirrors(door);
       saveState();
@@ -3811,9 +4027,10 @@
     }
 
     function toggleDoorStepDone(stepKey) {
-      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      if (!drawerCtx) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
+      if (isDoorVerifiedGuard(door, drawerCtx.floor)) return;
       const steps = getDoorSteps(door);
       const stp = steps[stepKey];
       if (!stp) return;
@@ -3833,9 +4050,10 @@
     }
 
     function markDrawerHardwareBundle() {
-      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      if (!drawerCtx) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
+      if (isDoorVerifiedGuard(door, drawerCtx.floor)) return;
       const steps = getDoorSteps(door);
       const subId = getDefaultStepSubId(door, 'door');
       const dt = steps.door.date || todayISO();
@@ -3852,9 +4070,10 @@
     }
 
     function updateDoorStepMeta(stepKey) {
-      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      if (!drawerCtx) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
+      if (isDoorVerifiedGuard(door, drawerCtx.floor)) return;
       const steps = getDoorSteps(door);
       const stp = steps[stepKey];
       if (!stp) return;
@@ -3869,9 +4088,10 @@
     }
 
     function toggleDoorFrameNeeded(val) {
-      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      if (!drawerCtx) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
+      if (isDoorVerifiedGuard(door, drawerCtx.floor)) return;
       door.frameNeeded = Boolean(val);
       saveState();
       renderDoorDrawer();
@@ -3985,9 +4205,11 @@
       const framesTarget = stTot.frameNeeded > 0 ? stTot.frameNeeded : s.total;
       const framesPending = Math.max(0, framesTarget - stTot.frame);
 
-      let totalSubEarned = 0, totalSubPaid = 0;
+      let totalSubEarned = 0, totalSubPending = 0, totalSubPaid = 0;
       state.subcontractors.forEach(function(sub) {
-        totalSubEarned += (allStats.bySub[sub.id] ? allStats.bySub[sub.id].earned : 0);
+        const subStats = allStats.bySub[sub.id];
+        totalSubEarned += (subStats ? subStats.earned : 0);
+        totalSubPending += (subStats ? subStats.pendingEarned : 0);
         totalSubPaid += getWorkerTotalPaid(sub.id);
       });
       const totalSubDue = totalSubEarned - totalSubPaid;
@@ -3995,7 +4217,7 @@
       document.getElementById('kpi-total').textContent = s.total;
       document.getElementById('kpi-jodi').textContent = `${s.jodiCount} Jodi Floor${s.jodiCount === 1 ? '' : 's'}`;
       document.getElementById('kpi-done').textContent = s.done;
-      document.getElementById('kpi-pct').textContent = `${s.pct}% of ${s.total}`;
+      document.getElementById('kpi-pct').textContent = `${s.pct}% of ${s.total} • ✓ ${s.verifiedDoors} Verified`;
       document.getElementById('kpi-rem').textContent = s.remaining;
       const kf = document.getElementById('kpi-frames');
       const kfs = document.getElementById('kpi-frames-sub');
@@ -4004,11 +4226,30 @@
       const ksd = document.getElementById('kpi-sub-due');
       const ksm = document.getElementById('kpi-sub-meta');
       if (ksd) ksd.textContent = formatINR(totalSubDue);
-      if (ksm) ksm.textContent = `Earned ${formatINR(totalSubEarned)} • Paid ${formatINR(totalSubPaid)}`;
+      if (ksm) ksm.textContent = `Payable ${formatINR(totalSubEarned)} • Paid ${formatINR(totalSubPaid)}${totalSubPending > 0 ? ' • Pending ' + formatINR(totalSubPending) : ''}`;
       const dbp = document.getElementById('dash-bar-pct');
       const dbf = document.getElementById('dash-bar-fill');
-      if (dbp) dbp.textContent = `${s.done} / ${s.total} (${s.pct}%)`;
+      if (dbp) dbp.textContent = `${s.done} / ${s.total} (${s.pct}%) • ${s.verifiedDoors} Verified`;
       if (dbf) dbf.style.width = `${s.pct}%`;
+
+      const pendBar = document.getElementById('sum-pending-verify-bar');
+      if (pendBar) {
+        const allUnv = allStats.unverifiedDoneDoors || 0;
+        if (allUnv > 0) {
+          pendBar.className = 'rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-amber-100/80 transition-colors shadow-xs';
+          pendBar.onclick = openUnverifiedWalk;
+          pendBar.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base leading-none">⏳</span>
+              <span class="text-xs md:text-sm font-black text-amber-900">Pending Dad Check: ${allUnv} Unverified Door${allUnv === 1 ? '' : 's'}</span>
+            </div>
+            <span class="px-3 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold shrink-0">Inspect Unverified →</span>
+          `;
+        } else {
+          pendBar.className = 'hidden';
+          pendBar.innerHTML = '';
+        }
+      }
 
       const typeBarsHtml = Object.values(s.byType).map(function(t) {
         const pct = t.total ? Math.round((t.done / t.total) * 100) : 0;
@@ -4067,9 +4308,10 @@
               M:${st.main} • B:${st.bedroom} • Bt:${st.bathroom}${st.frame > 0 ? ' • Fr:' + st.frame : ''}
             </div>
             <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] md:text-xs font-extrabold">
-              <span class="text-slate-600">${isSummaryFiltered ? 'Filtered: ' : 'Earned: '}${formatINR(st.earned)}</span>
+              <span class="text-slate-600">${isSummaryFiltered ? 'Verified: ' : 'Payable: '}${formatINR(st.earned)}</span>
               <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${isSummaryFiltered ? 'Total Left: ' : 'Left: '}${formatINR(left)}</span>
             </div>
+            ${st.pendingEarned > 0 ? `<div class="text-[10px] md:text-[11px] font-bold text-amber-700">⏳ Pending Check: ${formatINR(st.pendingEarned)} (${st.pendingDone}d)</div>` : ''}
           </div>
         `;
       }).join('');
@@ -4843,7 +5085,7 @@
       }
 
       document.getElementById('workers-list').innerHTML = state.subcontractors.map(function(sub) {
-        const st = b.bySub[sub.id] || { done: 0, total: 0, earned: 0 };
+        const st = b.bySub[sub.id] || { done: 0, total: 0, earned: 0, pendingEarned: 0, pendingDone: 0 };
         const paid = getWorkerTotalPaid(sub.id);
         const left = st.earned - paid;
         const sel = sub.id === selectedWorkerId;
@@ -4867,6 +5109,7 @@
               <span class="text-slate-600">Earned: ${formatINR(st.earned)}</span>
               <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">Left: ${formatINR(left)}</span>
             </div>
+            ${st.pendingEarned > 0 ? `<div class="mt-1 text-[10px] font-bold text-amber-700">⏳ Pending Check: ${formatINR(st.pendingEarned)} (${st.pendingDone}d)</div>` : ''}
             <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-200/70">
               <button onclick="event.stopPropagation(); openWorkerModal(${escAttrJson(sub.id)})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">Edit</button>
               <button onclick="event.stopPropagation(); deleteWorker(${escAttrJson(sub.id)})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600">Delete</button>
@@ -4893,7 +5136,7 @@
         return;
       }
 
-      const wStats = b.bySub[activeSub.id] || { done: 0, total: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0 };
+      const wStats = b.bySub[activeSub.id] || { done: 0, verifiedDone: 0, pendingDone: 0, total: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0, pendingEarned: 0, allEarned: 0 };
       const totalPaid = getWorkerTotalPaid(activeSub.id);
       const balanceLeft = wStats.earned - totalPaid;
       const activeRates = getSubRatesOnDate(activeSub.id, '');
@@ -4903,10 +5146,10 @@
       subEl.textContent = `Door M:${formatINR(activeRates.main)} B:${formatINR(activeRates.bedroom)} Bt:${formatINR(activeRates.bathroom)} • Fr:${formatINR(activeRates.frame)} • H:${formatINR(activeRates.handle)} L:${formatINR(activeRates.lock)} Mg:${formatINR(activeRates.magnet)}`;
 
       kpiWrap.innerHTML = `
-        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
-          <div class="text-[10px] md:text-xs font-extrabold uppercase text-slate-400">Total Earned</div>
-          <div class="text-lg md:text-2xl font-black text-slate-900 mt-0.5">${formatINR(wStats.earned)}</div>
-          <div class="text-[11px] font-bold text-slate-500">${wStats.done} doors • ${wStats.frame} frames</div>
+        <div class="bg-teal-50/70 rounded-xl border border-teal-200 p-3">
+          <div class="text-[10px] md:text-xs font-extrabold uppercase text-teal-700">Verified Earned</div>
+          <div class="text-lg md:text-2xl font-black text-teal-900 mt-0.5">${formatINR(wStats.earned)}</div>
+          <div class="text-[11px] font-bold text-teal-700">${wStats.verifiedDone} verified • Payable</div>
         </div>
         <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3">
           <div class="text-[10px] md:text-xs font-extrabold uppercase text-amber-700">Paid / Given</div>
@@ -4914,14 +5157,14 @@
           <div class="text-[11px] font-bold text-amber-700">${getWorkerPayments(activeSub.id).length} payment(s)</div>
         </div>
         <div class="bg-indigo-50/80 rounded-xl border border-indigo-200 p-3">
-          <div class="text-[10px] md:text-xs font-extrabold uppercase text-indigo-700">Total Left</div>
+          <div class="text-[10px] md:text-xs font-extrabold uppercase text-indigo-700">Balance Left</div>
           <div class="text-lg md:text-2xl font-black ${balanceLeft >= 0 ? 'text-indigo-700' : 'text-rose-600'} mt-0.5">${formatINR(balanceLeft)}</div>
-          <div class="text-[11px] font-bold text-indigo-600">${balanceLeft >= 0 ? 'Balance due' : 'Advance overpaid'}</div>
+          <div class="text-[11px] font-bold text-indigo-600">${balanceLeft >= 0 ? 'Verified − Paid' : 'Advance overpaid'}</div>
         </div>
-        <div class="bg-emerald-50/60 rounded-xl border border-emerald-200 p-3">
-          <div class="text-[10px] md:text-xs font-extrabold uppercase text-emerald-700">Work Mix</div>
-          <div class="text-xs md:text-sm font-black text-emerald-800 mt-1">M:${wStats.main} Bd:${wStats.bedroom} Bt:${wStats.bathroom}</div>
-          <div class="text-[11px] font-bold text-emerald-700 mt-0.5">Fr:${wStats.frame} H:${wStats.handle} L:${wStats.lock} Mg:${wStats.magnet}</div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+          <div class="text-[10px] md:text-xs font-extrabold uppercase text-slate-500">Done Pending Check</div>
+          <div class="text-lg md:text-2xl font-black text-amber-700 mt-0.5">${formatINR(wStats.pendingEarned)}</div>
+          <div class="text-[11px] font-bold text-slate-500">${wStats.pendingDone} unverified • M:${wStats.main} B:${wStats.bedroom} Bt:${wStats.bathroom} Fr:${wStats.frame}</div>
         </div>
       `;
 
@@ -5001,6 +5244,7 @@
                 stepLabel: def ? def.label : sk,
                 stepCls: def ? def.badgeCls : 'bg-slate-100 text-slate-700',
                 type: d.type,
+                verified: isDoorVerified(d),
                 date: stp.date || '',
                 ym: ym,
                 rate: getSubStepRate(activeSub.id, d.type, sk, stp.date)
@@ -5052,7 +5296,7 @@
               <td class="py-2.5 px-3 font-black text-indigo-700">Floor ${item.floor}</td>
               <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(item.flat)}</td>
               <td class="py-2.5 px-3 font-semibold text-slate-700">${escapeHtml(item.door)}</td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md ${item.stepCls} text-[11px] font-extrabold">${escapeHtml(item.stepLabel)}</span> <span class="text-[10px] font-bold text-slate-400">${typeLabelMap[item.type] || ''}</span></td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md ${item.stepCls} text-[11px] font-extrabold">${escapeHtml(item.stepLabel)}</span> <span class="text-[10px] font-bold text-slate-400">${typeLabelMap[item.type] || ''}</span> ${item.verified ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-black">✓ Verified</span>' : '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">⏳ Pending</span>'}</td>
               <td class="py-2.5 px-3 text-slate-500 font-semibold">${escapeHtml(item.date || '—')}</td>
               <td class="py-2.5 px-3 text-right font-black text-emerald-700">${formatINR(item.rate)}</td>
             </tr>
@@ -5216,19 +5460,39 @@
     // 12B. EXPORT CONTRACTOR STATEMENT AS CLEAN PNG IMAGE (ENGLISH / HINDI)
     // =========================================================================
     let exportLang = 'en';
+    let exportVerifyMode = 'all';
     let lastExportDataUrl = '';
     let lastExportFileName = 'statement.png';
 
     function openExportModal() {
       const sub = state.subcontractors.find(function(s) { return s.id === selectedWorkerId; });
       if (!sub) { showToast('Select a subcontractor first'); return; }
+      exportVerifyMode = 'all';
       document.getElementById('export-modal-sub').textContent = `${sub.name} • Floor-wise compact slip`;
+      updateExportVerifyButtons();
       setExportLang(exportLang);
       document.getElementById('export-modal').classList.remove('hidden');
     }
 
     function closeExportModal() {
       document.getElementById('export-modal').classList.add('hidden');
+    }
+
+    function updateExportVerifyButtons() {
+      const onCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-xs transition-all';
+      const offCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-700 hover:text-slate-900 transition-all';
+      const bAll = document.getElementById('exp-ver-all');
+      const bVer = document.getElementById('exp-ver-verified');
+      const bUnv = document.getElementById('exp-ver-unverified');
+      if (bAll) bAll.className = exportVerifyMode === 'all' ? onCls : offCls;
+      if (bVer) bVer.className = exportVerifyMode === 'verified' ? onCls : offCls;
+      if (bUnv) bUnv.className = exportVerifyMode === 'unverified' ? onCls : offCls;
+    }
+
+    function setExportVerifyMode(mode) {
+      exportVerifyMode = (mode === 'verified' || mode === 'unverified') ? mode : 'all';
+      updateExportVerifyButtons();
+      renderContractorStatementImage();
     }
 
     function setExportLang(lang) {
@@ -5276,8 +5540,13 @@
         bedShort: 'B=बेड',
         bathShort: 'Bt=बाथ',
         earnedLbl: 'कुल कमाई',
+        verifiedEarnedLbl: 'वेरिफाइड कमाई',
+        unverifiedEarnedLbl: 'चेक बाकी काम',
+        scopeAll: 'सभी पूरा काम',
+        scopeVerified: '✓ सिर्फ़ वेरिफाइड',
+        scopeUnverified: '⏳ सिर्फ़ अनवेरिफाइड',
         paidLbl: 'दिया गया (जमा)',
-        leftLbl: 'बाकी बकाया',
+        leftLbl: 'बाकी बकाया (वेरिफाइड)',
         advanceOverpaid: 'अतिरिक्त जमा',
         doorsCount: 'दरवाज़े',
         floorWorkTitle: 'फ्लोर के अनुसार पूरा काम (संक्षिप्त)',
@@ -5297,7 +5566,12 @@
         mainShort: 'M=Main',
         bedShort: 'B=Bed',
         bathShort: 'Bt=Bath',
-        earnedLbl: 'TOTAL EARNED',
+        earnedLbl: 'ALL DONE WORK',
+        verifiedEarnedLbl: 'VERIFIED PAYABLE',
+        unverifiedEarnedLbl: 'PENDING CHECK',
+        scopeAll: 'All Done',
+        scopeVerified: '✓ Verified Only',
+        scopeUnverified: '⏳ Unverified Only',
         paidLbl: 'PAID / GIVEN',
         leftLbl: 'BALANCE LEFT',
         advanceOverpaid: 'Advance overpaid',
@@ -5314,12 +5588,15 @@
       const floorGroups = {};
       let totalDoors = 0;
       let countM = 0, countB = 0, countBt = 0, countFr = 0, countHw = 0;
-      let totalEarned = 0;
+      let totalEarned = 0, verifiedPartAmt = 0, unverifiedPartAmt = 0;
 
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         if (workerFilterFloor !== 'all' && String(f) !== String(workerFilterFloor)) continue;
         getFloorUnits(f).forEach(function(u) {
           u.doors.forEach(function(d) {
+            const isDoorVer = isDoorVerified(d);
+            if (exportVerifyMode === 'verified' && !isDoorVer) return;
+            if (exportVerifyMode === 'unverified' && isDoorVer) return;
             const steps = getDoorSteps(d);
             STEP_KEYS.forEach(function(sk) {
               if (workerFilterStep !== 'all' && sk !== workerFilterStep) return;
@@ -5330,6 +5607,8 @@
 
               const rate = getSubStepRate(sub.id, d.type, sk, stp.date);
               totalEarned += rate;
+              if (isDoorVer) verifiedPartAmt += rate;
+              else unverifiedPartAmt += rate;
 
               if (!floorGroups[f]) {
                 floorGroups[f] = { floor: f, flats: {}, doors: 0, frames: 0, amount: 0 };
@@ -5364,9 +5643,13 @@
 
       const workerPayments = getWorkerPayments(sub.id);
       const totalPaid = getWorkerTotalPaid(sub.id);
-      const allTimeStats = computeStats(null).bySub[sub.id] || { earned: 0 };
+      const allTimeStats = computeStats(null).bySub[sub.id] || { earned: 0, pendingEarned: 0, allEarned: 0 };
       const isFiltered = (workerFilterMonth !== 'all' || workerFilterFloor !== 'all' || workerFilterStep !== 'all');
-      const effectiveEarned = isFiltered ? totalEarned : allTimeStats.earned;
+      const effectiveEarned = exportVerifyMode === 'verified'
+        ? (isFiltered ? verifiedPartAmt : allTimeStats.earned)
+        : (exportVerifyMode === 'unverified'
+          ? (isFiltered ? unverifiedPartAmt : allTimeStats.pendingEarned)
+          : (isFiltered ? totalEarned : allTimeStats.allEarned));
       const balanceLeft = allTimeStats.earned - totalPaid;
 
       // Build compact floor rows: e.g. "401(2B+Fr), 404(2B)"
@@ -5454,8 +5737,9 @@
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '600 17px Inter, sans-serif';
-      const filterDesc = `${workerFilterFloor === 'all' ? T.allFloors : (T.floorWord + ' ' + workerFilterFloor)} • ${workerFilterMonth === 'all' ? T.allMonths : formatMonthLabel(workerFilterMonth)}`;
-      ctx.fillText(`${T.filterLbl}: ${filterDesc}`, 52, 134);
+      const scopeTxt = exportVerifyMode === 'verified' ? T.scopeVerified : (exportVerifyMode === 'unverified' ? T.scopeUnverified : T.scopeAll);
+      const filterDesc = `${workerFilterFloor === 'all' ? T.allFloors : (T.floorWord + ' ' + workerFilterFloor)} • ${workerFilterMonth === 'all' ? T.allMonths : formatMonthLabel(workerFilterMonth)} • ${scopeTxt}`;
+      ctx.fillText(`${T.filterLbl}: ${filterDesc}`, 52, 134, W - 260);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
@@ -5488,12 +5772,16 @@
       y += 62;
       const boxGap = 16;
       const boxW = (W - 96 - boxGap * 2) / 3;
+      const box1Title = exportVerifyMode === 'verified' ? T.verifiedEarnedLbl : (exportVerifyMode === 'unverified' ? T.unverifiedEarnedLbl : T.earnedLbl);
+      const box1Sub = exportVerifyMode === 'all' && (unverifiedPartAmt > 0 || verifiedPartAmt > 0)
+        ? `✓${formatINR(verifiedPartAmt)} • ⏳${formatINR(unverifiedPartAmt)} (${totalDoors}d)`
+        : `${totalDoors} ${T.doorsCount} (${countM}M,${countB}B,${countBt}Bt)${countFr > 0 ? ' • ' + countFr + 'Fr' : ''}`;
       const boxes = [
         {
           bg: '#f8fafc', border: '#cbd5e1', titleCol: '#475569', valCol: '#0f172a',
-          title: T.earnedLbl,
+          title: box1Title,
           val: formatINR(effectiveEarned),
-          sub: `${totalDoors} ${T.doorsCount} (${countM}M,${countB}B,${countBt}Bt)${countFr > 0 ? ' • ' + countFr + 'Fr' : ''}`
+          sub: box1Sub
         },
         {
           bg: '#fffbeb', border: '#fde68a', titleCol: '#b45309', valCol: '#b45309',
@@ -5508,7 +5796,7 @@
           valCol: balanceLeft >= 0 ? '#3730a3' : '#be123c',
           title: T.leftLbl,
           val: formatINR(balanceLeft),
-          sub: balanceLeft >= 0 ? (isFiltered ? `All-time ${formatINR(allTimeStats.earned)} − ${T.paidLbl}` : `${T.earnedLbl} − ${T.paidLbl}`) : T.advanceOverpaid
+          sub: balanceLeft >= 0 ? `Verified ${formatINR(allTimeStats.earned)} − Paid` : T.advanceOverpaid
         }
       ];
 
