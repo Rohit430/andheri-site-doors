@@ -1,4 +1,4 @@
-const CACHE_NAME = 'andheri-doors-v7';
+const CACHE_NAME = 'andheri-doors-v8';
 const META_CACHE = 'andheri-notif-meta-v1';
 const APP_SHELL = [
   './',

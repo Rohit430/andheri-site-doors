@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-09" />
+  <meta name="app-build" content="2026-12-07-10" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Andheri Doors" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
@@ -43,7 +43,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
   <style>
-    .hidden { display: none !important; }
+    .hidden { display: none; }
     :root {
       --app-vh: 100vh;
     }
@@ -144,8 +144,8 @@
 
 <div id="app-viewport-shell">
   <!-- ==================== STICKY APP HEADER (shrink-0) ==================== -->
-  <header class="shrink-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 h-14 md:h-16 flex items-center justify-between gap-2">
+  <header class="shrink-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 min-h-[56px] md:min-h-[64px] py-1.5 flex items-center justify-between gap-2">
       <!-- Brand + Live Overall Progress -->
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-sm shrink-0">
@@ -571,7 +571,7 @@
   </main>
 
   <!-- ==================== MOBILE FLOATING BUBBLE ISLAND ==================== -->
-  <nav id="mobile-floating-nav" class="md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[96vw]" style="bottom: 108px;">
+  <nav id="mobile-floating-nav" class="md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[96vw]" style="bottom: calc(96px + env(safe-area-inset-bottom));">
     <div class="bg-white/95 backdrop-blur-lg border border-slate-200/90 shadow-xl shadow-slate-900/15 rounded-full p-1 flex items-center gap-0.5">
       <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
         <span class="text-sm leading-none">🚪</span><span>Floor</span>
