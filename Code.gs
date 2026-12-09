@@ -164,7 +164,8 @@ function doPost(e) {
     try {
       // Only ping other subscribed Andheri devices on door updates (never self-echo payment back to payer)
       if (pushInfo.nDone !== pushInfo.pDone) {
-        dispatchAndheriPush(ss, 'Doors Progress Updated', pushInfo.nDone + ' / 652 doors complete.', 'andheri-doors', pushInfo.senderEndpoint);
+        var totalDoorTarget = countDoorsFromState(state).total || 652;
+        dispatchAndheriPush(ss, 'Doors Progress Updated', pushInfo.nDone + ' / ' + totalDoorTarget + ' doors complete.', 'andheri-doors', pushInfo.senderEndpoint);
       }
       if ((pushInfo.newPayments && pushInfo.newPayments.length > 0) || pushInfo.doneDelta !== 0) {
         notifySiteLedgerFromAndheri_(pushInfo);
@@ -223,6 +224,7 @@ function commitWithTwoStageBackup(ss, state, newJsonStr) {
           subName: subNameMap[String(p.subcontractorId || '')] || 'Subcontractor',
           amount: Number(p.amount) || 0,
           date: String(p.date || ''),
+          mode: String(p.mode || ''),
           note: String(p.note || '')
         });
       }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-10-04" />
+  <meta name="app-build" content="2026-12-10-05" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -435,7 +435,7 @@
                   <span id="sum-filter-arrow" class="text-slate-300 transition-transform">▾</span>
                 </button>
 
-                <div id="sum-filter-panel" class="hidden absolute right-0 mt-2 w-[300px] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
+                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-black text-slate-900">Quick Floor Presets</span>
                     <span id="sum-filter-count-hint" class="text-[11px] font-bold text-slate-400">22 of 22 floors active</span>
@@ -2247,7 +2247,11 @@
     function getSubStepRate(subId, doorType, stepKey, workDate) {
       if (!subId) return 0;
       if (stepKey === 'handle' || stepKey === 'lock' || stepKey === 'magnet') return 0;
-      const card = getSubRatesOnDate(subId, workDate);
+      const sub = state && Array.isArray(state.subcontractors)
+        ? state.subcontractors.find(function(s) { return s.id === subId; })
+        : null;
+      const hist = sub ? getSortedRateHistory(sub) : null;
+      const card = (!workDate && hist && hist.length > 0) ? hist[0].rates : getSubRatesOnDate(subId, workDate);
       if (stepKey === 'door' || !stepKey) {
         return Number(card[doorType]) || 0;
       }
@@ -4683,6 +4687,13 @@
         return;
       }
 
+      if (!markDone && selectedSteps.includes('door')) {
+        const verifiedTargets = targets.filter(function(c) { return isDoorVerified(c.door); });
+        if (verifiedTargets.length > 0 && !window.confirm(`${verifiedTargets.length} selected door${verifiedTargets.length === 1 ? ' is' : 's are'} ✓ Verified by Dad. Reset anyway?`)) {
+          return;
+        }
+      }
+
       targets.forEach(function(item) {
         const steps = getDoorSteps(item.door);
         selectedSteps.forEach(function(sk) {
@@ -4693,6 +4704,10 @@
             if (sk === 'frame') item.door.frameNeeded = true;
           } else {
             steps[sk].date = '';
+            if (sk === 'door') {
+              item.door.verified = false;
+              item.door.verifiedDate = '';
+            }
           }
         });
         syncDoorLegacyMirrors(item.door);
@@ -4933,7 +4948,7 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
                 <div class="min-w-0">
-                  <div class="font-black text-slate-900 truncate">${escapeHtml(name)}</div>
+                  <div class="font-black text-slate-900 truncate">${escapeHtml(name)} ${p.mode ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 ml-1">${escapeHtml(p.mode)}</span>` : ''}</div>
                   ${p.note ? `<div class="text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(p.note)}</div>` : ''}
                 </div>
               </div>
@@ -5438,6 +5453,7 @@
             <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs">
               <div>
                 <span class="font-black text-slate-900">${formatINR(p.amount)}</span>
+                ${p.mode ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 ml-1">${escapeHtml(p.mode)}</span>` : ''}
                 <span class="text-slate-500 font-bold ml-1.5">on ${escapeHtml(p.date)}</span>
                 ${p.note ? `<span class="text-slate-500 font-medium ml-1.5">— ${escapeHtml(p.note)}</span>` : ''}
               </div>
@@ -6133,7 +6149,7 @@
           ctx.textAlign = 'left';
           ctx.fillStyle = '#78350f';
           ctx.font = '700 16px Inter, sans-serif';
-          ctx.fillText(`${p.date}${p.note ? ' — ' + p.note : ''}`, 66, y + 22, W - 270);
+          ctx.fillText(`${p.date}${p.mode ? ' [' + p.mode + ']' : ''}${p.note ? ' — ' + p.note : ''}`, 66, y + 22, W - 270);
           ctx.textAlign = 'right';
           ctx.fillStyle = '#b45309';
           ctx.font = '800 17px Inter, sans-serif';
@@ -6279,7 +6295,7 @@
               return steps[sk] && steps[sk].done && steps[sk].subId === subFilter;
             });
             if (!matchSub) return;
-            const primarySub = steps.door.subId || (STEP_KEYS.map(function(sk) { return steps[sk] && steps[sk].done ? steps[sk].subId : ''; }).filter(Boolean)[0]) || '';
+            const primarySub = (subFilter !== 'all' ? subFilter : '') || steps.door.subId || (STEP_KEYS.map(function(sk) { return steps[sk] && steps[sk].done ? steps[sk].subId : ''; }).filter(Boolean)[0]) || '';
             if (primarySub) activeSubIds.add(primarySub);
             const doneIcons = [];
             if (steps.door.done) doneIcons.push({ icon: '🚪', bg: '#d1fae5', col: '#065f46' });
@@ -6658,7 +6674,7 @@
     }
 
     function isAndheriBusyEditing() {
-      const modalIds = ['door-drawer', 'bulk-modal', 'settings-modal', 'payment-modal', 'worker-modal', 'export-modal', 'ios-install-modal'];
+      const modalIds = ['door-drawer', 'bulk-modal', 'settings-modal', 'payment-modal', 'worker-modal', 'export-modal', 'ios-install-modal', 'daily-work-modal', 'checklist-modal'];
       if (modalIds.some(function(id) {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
