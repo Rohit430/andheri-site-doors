@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-07-10" />
+  <meta name="app-build" content="2026-12-09-01" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -180,8 +180,8 @@
         <button type="button" id="andheri-alerts-btn" onclick="enableAndheriAlerts()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs md:text-sm font-extrabold flex items-center gap-1 transition-all active:scale-95 shrink-0" title="Enable Notifications">
           <span>🔔</span><span class="hidden sm:inline" id="andheri-alerts-lbl">Alerts</span>
         </button>
-        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs md:text-sm font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="Door Rates & Settings">
-          <span>⚙️</span><span class="hidden sm:inline">Rates</span>
+        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs md:text-sm font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="DB Backups & Sync">
+          <span>🛡️</span><span class="hidden sm:inline">Backups</span>
         </button>
       </div>
     </div>
@@ -496,7 +496,7 @@
             <div class="flex items-center justify-between">
               <h2 class="text-sm md:text-lg font-black text-slate-900">Subcontractors</h2>
               <div class="flex items-center gap-1.5">
-                <button onclick="openSettingsModal()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold active:scale-95">⚙️ Rates</button>
+                <button onclick="openSettingsModal()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold active:scale-95">🛡️ Backups</button>
                 <button onclick="openWorkerModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95">+ Worker</button>
               </div>
             </div>
@@ -523,6 +523,15 @@
             <!-- 4 Financial Summary Cards (Total Earned, Paid/Given, Balance Left, Door Breakdown) -->
             <div id="worker-payment-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 md:gap-3"></div>
 
+            <!-- Subcontractor Custom Rate Card & Rate History (Collapsible) -->
+            <details id="worker-rates-details" class="group rounded-2xl border border-indigo-200/80 bg-indigo-50/40">
+              <summary class="cursor-pointer px-4 py-2.5 text-xs md:text-sm font-extrabold text-indigo-950 flex items-center justify-between select-none">
+                <span id="worker-rates-summary">💰 Custom Rates &amp; History</span>
+                <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
+              <div id="worker-rates-body" class="px-4 pb-3 pt-2 space-y-2 border-t border-indigo-200/70"></div>
+            </details>
+
             <!-- Payments / Advances Given History (Collapsible) -->
             <details id="worker-payments-details" class="group rounded-2xl border border-slate-200 bg-slate-50/70">
               <summary class="cursor-pointer px-4 py-2.5 text-xs md:text-sm font-extrabold text-slate-800 flex items-center justify-between select-none">
@@ -532,18 +541,26 @@
               <div id="worker-payments-list" class="px-4 pb-3 pt-1 space-y-2 border-t border-slate-200/70"></div>
             </details>
 
-            <!-- Monthly & Floorwise Filters + Completed Doors Table -->
+            <!-- Monthly & Floorwise Filters + Completed Work Table -->
             <div class="flex-1 flex flex-col min-h-0 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs md:text-sm font-black uppercase text-slate-500">Completed Doors History</div>
+                <div class="text-xs md:text-sm font-black uppercase text-slate-500">Completed Work History</div>
                 <div class="flex flex-wrap items-center gap-2">
+                  <select id="worker-filter-step" onchange="workerFilterStep = this.value; renderWorkersTab();" class="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs md:text-sm font-extrabold text-slate-800">
+                    <option value="all">All Work Steps</option>
+                    <option value="door">🚪 Door Fixing</option>
+                    <option value="frame">🪵 Door Frame</option>
+                    <option value="handle">🔩 Handle</option>
+                    <option value="lock">🔐 Lock</option>
+                    <option value="magnet">🧲 Magnet</option>
+                  </select>
                   <select id="worker-filter-month" onchange="workerFilterMonth = this.value; renderWorkersTab();" class="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs md:text-sm font-extrabold text-slate-800">
                     <option value="all">All Months</option>
                   </select>
                   <select id="worker-filter-floor" onchange="workerFilterFloor = this.value; renderWorkersTab();" class="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs md:text-sm font-extrabold text-slate-800">
                     <option value="all">All Floors (1–22)</option>
                   </select>
-                  <span id="worker-filtered-badge" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold">0 Doors</span>
+                  <span id="worker-filtered-badge" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold">0 Items</span>
                 </div>
               </div>
 
@@ -554,7 +571,7 @@
                       <th class="py-2.5 px-3">Floor</th>
                       <th class="py-2.5 px-3">Flat</th>
                       <th class="py-2.5 px-3">Door</th>
-                      <th class="py-2.5 px-3">Type</th>
+                      <th class="py-2.5 px-3">Step / Type</th>
                       <th class="py-2.5 px-3">Date</th>
                       <th class="py-2.5 px-3 text-right">Amount</th>
                     </tr>
@@ -609,34 +626,33 @@
 
       <!-- Drawer Body -->
       <div class="p-5 overflow-y-auto space-y-3">
-        <!-- Main Done / Pending Status Card -->
+        <!-- Main Done / Pending Status Card (Door Fixing/Hanging) -->
         <div id="drawer-status-card" class="rounded-2xl border p-4 flex items-center justify-between gap-3 transition-colors">
           <div>
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Door Installation</div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Door Hanging / Fixing</div>
             <div id="drawer-status-text" class="text-base font-black text-slate-900 mt-0.5">Pending</div>
           </div>
-          <button id="drawer-status-btn" onclick="toggleDrawerDoorDone()" class="px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-xs active:scale-95 transition-all">
-            Mark Done
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="drawer-misc-all-btn" type="button" onclick="markDrawerHardwareBundle()" class="hidden px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] shadow-xs active:scale-95 transition-all">
+              + Hardware
+            </button>
+            <button id="drawer-status-btn" onclick="toggleDrawerDoorDone()" class="px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-xs active:scale-95 transition-all">
+              Mark Done
+            </button>
+          </div>
         </div>
 
-        <!-- Minimized Details: Assign Subcontractor & Date -->
-        <details id="drawer-assign-details" class="group rounded-2xl border border-slate-200 bg-slate-50/60">
-          <summary class="cursor-pointer px-4 py-3 text-xs font-extrabold text-slate-700 flex items-center justify-between select-none">
-            <span id="drawer-assign-summary">👷 Assign Subcontractor &amp; Date</span>
-            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
-          </summary>
-          <div class="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200/70">
-            <div>
-              <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Subcontractor</label>
-              <select id="drawer-sub-select" onchange="updateDoorMeta()" class="w-full h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800"></select>
-            </div>
-            <div>
-              <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Completion Date</label>
-              <input type="date" id="drawer-date-input" onchange="updateDoorMeta()" class="w-full h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
-            </div>
+        <!-- Daily Work Steps: Door, Frame, Handle, Lock, Magnet -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[11px] font-black uppercase tracking-wider text-slate-600">Work Steps (Date &amp; Worker)</span>
+            <label id="drawer-frame-needed-wrap" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="drawer-frame-needed" onchange="toggleDoorFrameNeeded(this.checked)" class="w-3.5 h-3.5 rounded text-amber-600">
+              <span>🪵 Frame Needed</span>
+            </label>
           </div>
-        </details>
+          <div id="drawer-steps-list" class="space-y-2"></div>
+        </div>
 
         <!-- Minimized Details: Flat Remarks & Quick Tags -->
         <details id="drawer-remark-details" class="group rounded-2xl border border-slate-200 bg-slate-50/60">
@@ -710,8 +726,28 @@
           </details>
         </div>
 
-        <!-- Step 3: Subcontractor, Date & Status -->
+        <!-- Step 3: Steps, Subcontractor, Date & Status -->
         <div class="space-y-2.5 pt-1 border-t border-slate-100">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Work Steps to Update</label>
+            <div class="flex flex-wrap gap-1.5">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" id="bulk-step-door" checked class="w-3.5 h-3.5 rounded text-indigo-600"><span>🚪 Door</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" id="bulk-step-frame" class="w-3.5 h-3.5 rounded text-amber-600"><span>🪵 Frame</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" id="bulk-step-handle" checked class="w-3.5 h-3.5 rounded text-indigo-600"><span>🔩 Handle</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" id="bulk-step-lock" checked class="w-3.5 h-3.5 rounded text-indigo-600"><span>🔐 Lock</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" id="bulk-step-magnet" checked class="w-3.5 h-3.5 rounded text-indigo-600"><span>🧲 Magnet</span>
+              </label>
+            </div>
+          </div>
           <div>
             <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Assign Subcontractor</label>
             <select id="bulk-sub-select" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800"></select>
@@ -729,45 +765,30 @@
     </div>
   </div>
 
-  <!-- ==================== DOOR RATES & BACKUPS MODAL ==================== -->
+  <!-- ==================== DB BACKUPS MODAL (3 VERSIONS) ==================== -->
   <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="closeSettingsModal()">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-black text-slate-900">⚙️ Door Rates &amp; Backups</h3>
-          <p class="text-xs text-slate-500">Per-door rates (₹) &amp; 3-version DB backup safety</p>
+          <h3 class="text-base font-black text-slate-900">🛡️ DB Backups &amp; Sync</h3>
+          <p class="text-xs text-slate-500">3-version backup snapshots • Rates are per subcontractor on Workers tab</p>
         </div>
         <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
       </div>
-      <div class="space-y-3">
-        <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">🚪 Main Door Rate (₹)</label>
-          <input type="number" min="0" step="1" id="rate-main-in" placeholder="0" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black text-slate-900">
-        </div>
-        <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">🛏️ Bedroom Door Rate (₹)</label>
-          <input type="number" min="0" step="1" id="rate-bedroom-in" placeholder="0" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black text-slate-900">
-        </div>
-        <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">🚿 Bathroom Door Rate (₹)</label>
-          <input type="number" min="0" step="1" id="rate-bathroom-in" placeholder="0" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black text-slate-900">
-        </div>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="closeSettingsModal()" class="flex-1 h-11 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Cancel</button>
-        <button onclick="saveDoorRates()" class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Save Rates</button>
-      </div>
 
       <!-- 2-Stage DB Backup Versions (New/edit, Old, Old Old) -->
-      <div class="pt-3 border-t border-slate-200 space-y-2.5">
+      <div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h4 class="text-xs font-black uppercase tracking-wide text-slate-800">🛡️ 2-Stage DB Backups (3 Versions)</h4>
+            <h4 class="text-xs font-black uppercase tracking-wide text-slate-800">3-Version Snapshot Ring</h4>
             <p id="backup-source-hint" class="text-[11px] font-semibold text-slate-500">Auto-saves previous snapshots before every edit</p>
           </div>
           <button type="button" onclick="copyAppsScriptCode()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-extrabold text-slate-700 shrink-0" title="Copy updated Code.gs for Google Sheets">📋 Code.gs</button>
         </div>
         <div id="backup-versions-list" class="space-y-2"></div>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button onclick="closeSettingsModal()" class="px-5 h-10 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Done</button>
       </div>
     </div>
   </div>
@@ -809,29 +830,86 @@
 
   <!-- ==================== ADD / EDIT WORKER MODAL ==================== -->
   <div id="worker-modal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="closeWorkerModal()">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
         <h3 id="worker-modal-title" class="text-base font-black text-slate-900">Add Subcontractor</h3>
         <button onclick="closeWorkerModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
       </div>
       <input type="hidden" id="worker-edit-id" value="">
       <div class="space-y-3">
-        <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Name *</label>
-          <input type="text" id="worker-name-in" placeholder="e.g. Sharma Carpenter" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
-        </div>
-        <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Phone</label>
-          <input type="tel" id="worker-phone-in" placeholder="e.g. 9876543210" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Name *</label>
+            <input type="text" id="worker-name-in" placeholder="e.g. Monu" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Phone</label>
+            <input type="tel" id="worker-phone-in" placeholder="9876543210" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+          </div>
         </div>
         <div>
           <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Note / Role</label>
-          <input type="text" id="worker-note-in" placeholder="e.g. Main & Bedroom doors" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+          <input type="text" id="worker-note-in" placeholder="e.g. Door fixing &amp; frames" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
         </div>
         <div>
           <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1.5">Door Color Marker</label>
           <input type="hidden" id="worker-color-in" value="#2563eb">
           <div id="worker-color-picker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Per-Subcontractor Individual Rate Card -->
+        <div class="pt-2 border-t border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black uppercase text-indigo-700">Subcontractor Rate Card (₹)</span>
+            <span class="text-[10px] font-bold text-slate-400">Door Hanging + Misc + Frame</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🚪 Main</label>
+              <input type="number" min="0" step="1" id="worker-rate-main" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🛏️ Bed</label>
+              <input type="number" min="0" step="1" id="worker-rate-bedroom" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🚿 Bath</label>
+              <input type="number" min="0" step="1" id="worker-rate-bathroom" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🪵 Frame</label>
+              <input type="number" min="0" step="1" id="worker-rate-frame" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🔩 Handle</label>
+              <input type="number" min="0" step="1" id="worker-rate-handle" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🔐 Lock</label>
+              <input type="number" min="0" step="1" id="worker-rate-lock" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🧲 Magnet</label>
+              <input type="number" min="0" step="1" id="worker-rate-magnet" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
+            </div>
+          </div>
+
+          <div id="worker-rate-mode-wrap" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200 p-3 space-y-2">
+            <div class="text-[11px] font-black text-indigo-900">When rates change, how should past work be calculated?</div>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <input type="radio" name="worker-rate-mode" id="worker-rate-mode-date" value="date" checked onchange="toggleWorkerEffectiveDateRow()" class="w-4 h-4 accent-indigo-600">
+              <span>Apply from specific date onward (keep past rates intact)</span>
+            </label>
+            <div id="worker-effective-date-row" class="pl-6">
+              <input type="date" id="worker-rate-effective-date" class="w-full h-9 px-2.5 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-800">
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <input type="radio" name="worker-rate-mode" id="worker-rate-mode-all" value="all" onchange="toggleWorkerEffectiveDateRow()" class="w-4 h-4 accent-indigo-600">
+              <span>Update ALL past &amp; present work to new rates</span>
+            </label>
+          </div>
         </div>
       </div>
       <div class="flex gap-2">
@@ -1671,6 +1749,15 @@
     // =========================================================================
     const TOTAL_FLOORS = 22;
     const QUICK_TAGS = ['Locked', 'Not Ready', 'Frame Issue', 'Material Pending'];
+    const DEFAULT_SUB_RATES = { main: 450, bedroom: 450, bathroom: 350, frame: 300, handle: 50, lock: 60, magnet: 40 };
+    const STEP_KEYS = ['door', 'frame', 'handle', 'lock', 'magnet'];
+    const STEP_DEFS = [
+      { key: 'door', icon: '🚪', label: 'Door Fixing', short: 'D', badgeCls: 'bg-emerald-100 text-emerald-800' },
+      { key: 'frame', icon: '🪵', label: 'Door Frame', short: 'Fr', badgeCls: 'bg-amber-100 text-amber-800' },
+      { key: 'handle', icon: '🔩', label: 'Handle', short: 'H', badgeCls: 'bg-sky-100 text-sky-800' },
+      { key: 'lock', icon: '🔐', label: 'Lock', short: 'L', badgeCls: 'bg-violet-100 text-violet-800' },
+      { key: 'magnet', icon: '🧲', label: 'Magnet', short: 'Mg', badgeCls: 'bg-pink-100 text-pink-800' }
+    ];
     const CONTRACTOR_PALETTE = [
       { hex: '#2563eb', light: '#dbeafe', text: '#1e40af', label: 'Blue' },
       { hex: '#d97706', light: '#fef3c7', text: '#92400e', label: 'Amber' },
@@ -1842,24 +1929,41 @@
         const unit = Number(parts[1]);
         const ids = new Set(doneSpec[k]);
         floors[fl].flats[unit].doors.forEach(function(d) {
-          if (ids.has(d.id)) d.done = true;
+          if (ids.has(d.id)) {
+            d.done = true;
+            d.steps = makeDoorSteps(true, '', '');
+          } else if (!d.steps) {
+            d.steps = makeDoorSteps(false, '', '');
+          }
+          d.frameNeeded = false;
         });
       });
+      for (let ff = 1; ff <= TOTAL_FLOORS; ff++) {
+        for (let nn = 1; nn <= 6; nn++) {
+          floors[ff].flats[nn].doors.forEach(function(d) {
+            if (!d.steps) d.steps = makeDoorSteps(Boolean(d.done), d.subcontractorId || '', d.date || '');
+            if (typeof d.frameNeeded !== 'boolean') d.frameNeeded = false;
+          });
+        }
+      }
 
+      const initRates = Object.assign({}, DEFAULT_SUB_RATES);
+      const initHist = function() {
+        return [{ id: 'rh_base', effectiveFrom: '', rates: Object.assign({}, initRates), updatedAt: '' }];
+      };
       return {
         floors: floors,
-        doorRates: { main: 0, bedroom: 0, bathroom: 0 },
         payments: [],
         subcontractors: [
-          { id: 'sub-inhouse', name: 'In-House Team', phone: '', note: 'Default team', color: '#2563eb' },
-          { id: 'sub-sharma', name: 'Sharma Carpenter', phone: '', note: 'Door fixing', color: '#d97706' },
-          { id: 'sub-patel', name: 'Patel Contractors', phone: '', note: 'Subcontractor', color: '#7c3aed' }
+          { id: 'sub-inhouse', name: 'In-House Team', phone: '', note: 'Default team', color: '#2563eb', rates: Object.assign({}, initRates), rateHistory: initHist() },
+          { id: 'sub-sharma', name: 'Sharma Carpenter', phone: '', note: 'Door fixing', color: '#d97706', rates: Object.assign({}, initRates), rateHistory: initHist() },
+          { id: 'sub-patel', name: 'Patel Contractors', phone: '', note: 'Subcontractor', color: '#7c3aed', rates: Object.assign({}, initRates), rateHistory: initHist() }
         ]
       };
     }
 
     // Global In-Memory State
-    let state = createInitialState();
+    let state = null;
     let activeTab = 'walk';
     let activeFloor = 1;
     let towerHighlightedFloor = 1;
@@ -1868,12 +1972,118 @@
     let active3DFlatKey = null;
     let drawerCtx = null;
     let sumSelectedFloors = new Set(Array.from({ length: TOTAL_FLOORS }, function(_, i) { return i + 1; }));
-    let selectedWorkerId = state.subcontractors[0] ? state.subcontractors[0].id : '';
+    let selectedWorkerId = '';
     let workerFilterMonth = 'all';
     let workerFilterFloor = 'all';
+    let workerFilterStep = 'all';
     let calendarMonthDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let selectedCalendarDate = todayISO();
     let syncDebounceTimer = null;
+
+    function normalizeRateCard(raw, fallback) {
+      const fb = fallback || DEFAULT_SUB_RATES;
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const out = {};
+      ['main', 'bedroom', 'bathroom', 'frame', 'handle', 'lock', 'magnet'].forEach(function(k) {
+        const val = Number(src[k]);
+        out[k] = Number.isFinite(val) && val >= 0 ? val : (Number(fb[k]) || 0);
+      });
+      return out;
+    }
+
+    function makeDoorSteps(wasDone, subId, dateStr) {
+      const doneFlag = Boolean(wasDone);
+      const sId = doneFlag ? String(subId || '') : String(subId || '');
+      const hwSub = doneFlag ? String(subId || '') : '';
+      const dt = doneFlag ? String(dateStr || '') : '';
+      return {
+        frame: { done: false, subId: '', date: '' },
+        door: { done: doneFlag, subId: sId, date: dt },
+        handle: { done: doneFlag, subId: hwSub, date: dt },
+        lock: { done: doneFlag, subId: hwSub, date: dt },
+        magnet: { done: doneFlag, subId: hwSub, date: dt }
+      };
+    }
+
+    function getDoorSteps(door) {
+      if (!door) return makeDoorSteps(false, '', '');
+      if (!door.steps || typeof door.steps !== 'object') {
+        const wasDone = typeof door.done === 'boolean' ? door.done : Boolean(door.hung && door.handle && door.lock && door.stopper);
+        door.steps = makeDoorSteps(wasDone, door.subcontractorId || '', door.date || '');
+      }
+      STEP_KEYS.forEach(function(k) {
+        const cur = door.steps[k];
+        door.steps[k] = {
+          done: Boolean(cur && cur.done),
+          subId: String((cur && cur.subId) || ''),
+          date: String((cur && cur.date) || '')
+        };
+      });
+      return door.steps;
+    }
+
+    function syncDoorLegacyMirrors(door) {
+      if (!door) return;
+      const st = getDoorSteps(door);
+      door.done = Boolean(st.door.done);
+      door.subcontractorId = st.door.subId || '';
+      door.date = st.door.date || '';
+      if (st.frame.done) door.frameNeeded = true;
+      delete door.hung;
+      delete door.handle;
+      delete door.lock;
+      delete door.stopper;
+    }
+
+    function getSortedRateHistory(sub) {
+      const baseCard = normalizeRateCard(sub && sub.rates, DEFAULT_SUB_RATES);
+      const rawHist = (sub && Array.isArray(sub.rateHistory) && sub.rateHistory.length > 0)
+        ? sub.rateHistory
+        : [{ id: 'rh_base', effectiveFrom: '', rates: baseCard, updatedAt: '' }];
+      return rawHist
+        .map(function(entry, idx) {
+          return {
+            id: String((entry && entry.id) || ('rh_' + idx)),
+            effectiveFrom: String((entry && entry.effectiveFrom) || ''),
+            rates: normalizeRateCard(entry && entry.rates, baseCard),
+            updatedAt: String((entry && entry.updatedAt) || '')
+          };
+        })
+        .sort(function(a, b) {
+          const da = a.effectiveFrom || '0000-00-00';
+          const db = b.effectiveFrom || '0000-00-00';
+          return da.localeCompare(db);
+        });
+    }
+
+    function getSubRatesOnDate(subId, workDate) {
+      const sub = state && Array.isArray(state.subcontractors)
+        ? state.subcontractors.find(function(s) { return s.id === subId; })
+        : null;
+      if (!sub) return Object.assign({}, DEFAULT_SUB_RATES);
+      const hist = getSortedRateHistory(sub);
+      if (!workDate) {
+        return normalizeRateCard(sub.rates || hist[hist.length - 1].rates, DEFAULT_SUB_RATES);
+      }
+      let chosen = hist[0];
+      for (let i = 0; i < hist.length; i++) {
+        const ef = hist[i].effectiveFrom || '0000-00-00';
+        if (ef <= workDate) chosen = hist[i];
+      }
+      return chosen.rates;
+    }
+
+    function getSubStepRate(subId, doorType, stepKey, workDate) {
+      if (!subId) return 0;
+      const card = getSubRatesOnDate(subId, workDate);
+      if (stepKey === 'door' || !stepKey) {
+        return Number(card[doorType]) || 0;
+      }
+      return Number(card[stepKey]) || 0;
+    }
+
+    state = createInitialState();
+    selectedWorkerId = state.subcontractors[0] ? state.subcontractors[0].id : '';
 
     function getSubcontractorColor(subId) {
       if (!subId) return null;
@@ -1931,26 +2141,43 @@
       return '₹' + Math.round(Number(num) || 0).toLocaleString('en-IN');
     }
 
-    function getDoorRateByType(type) {
-      const rates = state.doorRates || { main: 0, bedroom: 0, bathroom: 0 };
-      if (type === 'main') return Number(rates.main) || 0;
-      if (type === 'bedroom') return Number(rates.bedroom) || 0;
-      if (type === 'bathroom') return Number(rates.bathroom) || 0;
+    function getDoorRateByType(type, subId, workDate) {
+      const id = subId || selectedWorkerId || (state.subcontractors[0] && state.subcontractors[0].id) || '';
+      const card = getSubRatesOnDate(id, workDate);
+      if (type === 'main') return Number(card.main) || 0;
+      if (type === 'bedroom') return Number(card.bedroom) || 0;
+      if (type === 'bathroom') return Number(card.bathroom) || 0;
       return 0;
     }
 
     function isDoorDone(door) {
       if (!door) return false;
+      if (door.steps && door.steps.door) return Boolean(door.steps.door.done);
       if (typeof door.done === 'boolean') return door.done;
       return Boolean(door.hung && door.handle && door.lock && door.stopper);
     }
 
     function setDoorDone(door, val) {
-      door.done = Boolean(val);
-      delete door.hung;
-      delete door.handle;
-      delete door.lock;
-      delete door.stopper;
+      const st = getDoorSteps(door);
+      st.door.done = Boolean(val);
+      syncDoorLegacyMirrors(door);
+    }
+
+    function legacySeedRatesFromDoorRates(legacyRates) {
+      const r = legacyRates && typeof legacyRates === 'object' ? legacyRates : null;
+      if (!r || (!Number(r.main) && !Number(r.bedroom) && !Number(r.bathroom))) {
+        return Object.assign({}, DEFAULT_SUB_RATES);
+      }
+      const miscSum = DEFAULT_SUB_RATES.handle + DEFAULT_SUB_RATES.lock + DEFAULT_SUB_RATES.magnet;
+      return {
+        main: Math.max(0, (Number(r.main) || 0) - miscSum),
+        bedroom: Math.max(0, (Number(r.bedroom) || 0) - miscSum),
+        bathroom: Math.max(0, (Number(r.bathroom) || 0) - miscSum),
+        frame: DEFAULT_SUB_RATES.frame,
+        handle: DEFAULT_SUB_RATES.handle,
+        lock: DEFAULT_SUB_RATES.lock,
+        magnet: DEFAULT_SUB_RATES.magnet
+      };
     }
 
     function normalizeStateData(loaded) {
@@ -1960,13 +2187,17 @@
         if (!base) base = createInitialState();
         return base;
       };
-      if (!loaded.doorRates) loaded.doorRates = { main: 0, bedroom: 0, bathroom: 0 };
+      const legacyFallback = legacySeedRatesFromDoorRates(loaded.doorRates);
+      delete loaded.doorRates;
       if (!Array.isArray(loaded.payments)) loaded.payments = [];
       if (!Array.isArray(loaded.subcontractors)) loaded.subcontractors = getBase().subcontractors;
       loaded.subcontractors.forEach(function(s, idx) {
         if (!s.color || !/^#[0-9a-fA-F]{3,8}$/.test(String(s.color).trim())) {
           s.color = CONTRACTOR_PALETTE[idx % CONTRACTOR_PALETTE.length].hex;
         }
+        s.rates = normalizeRateCard(s.rates, legacyFallback);
+        s.rateHistory = getSortedRateHistory(s);
+        s.rates = Object.assign({}, s.rateHistory[s.rateHistory.length - 1].rates);
       });
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         if (!loaded.floors[f] || !loaded.floors[f].flats) {
@@ -1981,13 +2212,8 @@
             continue;
           }
           fl.doors.forEach(function(d) {
-            if (typeof d.done !== 'boolean') {
-              d.done = Boolean(d.hung && d.handle && d.lock && d.stopper);
-            }
-            delete d.hung;
-            delete d.handle;
-            delete d.lock;
-            delete d.stopper;
+            getDoorSteps(d);
+            syncDoorLegacyMirrors(d);
           });
         }
       }
@@ -2116,6 +2342,7 @@
     function computeStats(floorFilterSet, targetState) {
       const stObj = targetState || state;
       let total = 0, done = 0, jodiCount = 0;
+      const stepTotals = { door: 0, frame: 0, frameNeeded: 0, handle: 0, lock: 0, magnet: 0 };
       const byType = {
         main: { label: 'Main Doors', total: 0, done: 0, color: 'bg-indigo-500' },
         bedroom: { label: 'Bedroom Doors', total: 0, done: 0, color: 'bg-emerald-500' },
@@ -2123,7 +2350,7 @@
       };
       const bySub = {};
       (Array.isArray(stObj.subcontractors) ? stObj.subcontractors : []).forEach(function(s) {
-        bySub[s.id] = { total: 0, done: 0, main: 0, bedroom: 0, bathroom: 0, earned: 0 };
+        bySub[s.id] = { total: 0, done: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0 };
       });
 
       const prevState = state;
@@ -2135,22 +2362,39 @@
           const units = getFloorUnits(f);
           units.forEach(function(u) {
             u.doors.forEach(function(d) {
-              const complete = isDoorDone(d);
-              const rate = getDoorRateByType(d.type);
+              const steps = getDoorSteps(d);
+              const complete = Boolean(steps.door.done);
               total++;
-              if (complete) done++;
+              if (complete) {
+                done++;
+                stepTotals.door++;
+              }
+              if (steps.frame.done) stepTotals.frame++;
+              if (d.frameNeeded || steps.frame.done) stepTotals.frameNeeded++;
+              if (steps.handle.done) stepTotals.handle++;
+              if (steps.lock.done) stepTotals.lock++;
+              if (steps.magnet.done) stepTotals.magnet++;
+
               if (byType[d.type]) {
                 byType[d.type].total++;
                 if (complete) byType[d.type].done++;
               }
-              if (d.subcontractorId && bySub[d.subcontractorId]) {
-                bySub[d.subcontractorId].total++;
-                if (complete) {
-                  bySub[d.subcontractorId].done++;
-                  bySub[d.subcontractorId][d.type]++;
-                  bySub[d.subcontractorId].earned += rate;
-                }
+              const primarySub = steps.door.subId || d.subcontractorId || '';
+              if (primarySub && bySub[primarySub]) {
+                bySub[primarySub].total++;
               }
+              STEP_KEYS.forEach(function(sk) {
+                const stp = steps[sk];
+                if (!stp || !stp.done || !stp.subId || !bySub[stp.subId]) return;
+                const amt = getSubStepRate(stp.subId, d.type, sk, stp.date);
+                bySub[stp.subId].earned += amt;
+                if (sk === 'door') {
+                  bySub[stp.subId].done++;
+                  if (bySub[stp.subId][d.type] !== undefined) bySub[stp.subId][d.type]++;
+                } else {
+                  bySub[stp.subId][sk]++;
+                }
+              });
             });
           });
         }
@@ -2163,6 +2407,7 @@
         remaining: total - done,
         pct: total ? Math.round((done / total) * 100) : 0,
         jodiCount: jodiCount,
+        stepTotals: stepTotals,
         byType: byType,
         bySub: bySub
       };
@@ -3391,8 +3636,9 @@
       const units = getFloorUnits(drawerCtx.floor);
       const u = units.find(function(item) { return item.unitKey === drawerCtx.unitKey; }) || units[0];
       const door = u.doors[drawerCtx.doorIdx] || u.doors[0];
+      const steps = getDoorSteps(door);
       const doorLabel = u.doorLabels[drawerCtx.doorIdx] || door.label;
-      const done = isDoorDone(door);
+      const done = Boolean(steps.door.done);
       const isFloorLocked = Boolean(state.floors[drawerCtx.floor] && state.floors[drawerCtx.floor].isLocked);
 
       document.getElementById('drawer-flat-badge').textContent = `Floor ${drawerCtx.floor} • ${u.title}${isFloorLocked ? ' • 🔒 LOCKED' : ''}`;
@@ -3414,10 +3660,15 @@
       const card = document.getElementById('drawer-status-card');
       const stText = document.getElementById('drawer-status-text');
       const stBtn = document.getElementById('drawer-status-btn');
-      const isLocked = Boolean(state.floors[drawerCtx.floor] && state.floors[drawerCtx.floor].isLocked);
+      const miscBtn = document.getElementById('drawer-misc-all-btn');
+      const isLocked = isFloorLocked;
+      const allHwDone = Boolean(steps.handle.done && steps.lock.done && steps.magnet.done);
+      if (miscBtn) {
+        miscBtn.classList.toggle('hidden', isLocked || (done && allHwDone));
+      }
       if (done) {
         card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center justify-between gap-3 transition-colors';
-        stText.textContent = isLocked ? '✓ Completed (🔒 Floor Locked)' : '✓ Completed';
+        stText.textContent = isLocked ? '✓ Completed (🔒 Floor Locked)' : '✓ Door Fixed';
         stText.className = 'text-base font-black text-emerald-700 mt-0.5';
         stBtn.textContent = isLocked ? '🔒 Locked' : 'Set Pending';
         stBtn.className = 'px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-extrabold text-xs shadow-xs active:scale-95';
@@ -3425,28 +3676,51 @@
         card.className = 'rounded-2xl border border-slate-200 bg-slate-50/80 p-4 flex items-center justify-between gap-3 transition-colors';
         stText.textContent = isLocked ? 'Pending (🔒 Floor Locked)' : 'Pending';
         stText.className = 'text-base font-black text-slate-700 mt-0.5';
-        stBtn.textContent = isLocked ? '🔒 Locked' : '✓ Mark Done';
+        stBtn.textContent = isLocked ? '🔒 Locked' : '✓ Mark Door';
         stBtn.className = isLocked
           ? 'px-4 py-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs shadow-xs active:scale-95'
           : 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs active:scale-95';
       }
-      document.getElementById('drawer-sub-select').disabled = isLocked;
-      document.getElementById('drawer-date-input').disabled = isLocked;
-      document.getElementById('drawer-remark-input').disabled = isLocked;
 
-      const subSel = document.getElementById('drawer-sub-select');
-      subSel.innerHTML = '<option value="">— Unassigned —</option>' +
-        state.subcontractors.map(function(s) {
-          return `<option value="${escapeHtml(s.id)}" ${door.subcontractorId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
+      const fnCb = document.getElementById('drawer-frame-needed');
+      if (fnCb) {
+        fnCb.checked = Boolean(door.frameNeeded || steps.frame.done);
+        fnCb.disabled = isLocked || Boolean(steps.frame.done);
+      }
+
+      const subOpts = function(selectedId) {
+        return '<option value="">— Select Worker —</option>' +
+          state.subcontractors.map(function(s) {
+            return `<option value="${escapeHtml(s.id)}" ${selectedId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
+          }).join('');
+      };
+
+      const stepsWrap = document.getElementById('drawer-steps-list');
+      if (stepsWrap) {
+        stepsWrap.innerHTML = STEP_DEFS.map(function(def) {
+          const stp = steps[def.key];
+          const stepRate = stp.subId ? getSubStepRate(stp.subId, door.type, def.key, stp.date) : 0;
+          const isStepDone = Boolean(stp.done);
+          return `
+            <div class="rounded-xl border ${isStepDone ? 'bg-white border-emerald-200' : 'bg-white/75 border-slate-200'} p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
+                  <input type="checkbox" ${isStepDone ? 'checked' : ''} ${isLocked ? 'disabled' : ''} onchange="toggleDoorStepDone('${def.key}')" class="w-4 h-4 rounded accent-emerald-600">
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${def.icon} ${def.label}</span>
+                  ${stp.subId ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-black">${formatINR(stepRate)}</span>` : ''}
+                </label>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isStepDone ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${isStepDone ? 'Done' : 'Pending'}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <select id="drawer-step-sub-${def.key}" ${isLocked ? 'disabled' : ''} onchange="updateDoorStepMeta('${def.key}')" class="h-9 px-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-800">${subOpts(stp.subId)}</select>
+                <input type="date" id="drawer-step-date-${def.key}" ${isLocked ? 'disabled' : ''} value="${escapeHtml(stp.date || '')}" onchange="updateDoorStepMeta('${def.key}')" class="h-9 px-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-800">
+              </div>
+            </div>
+          `;
         }).join('');
-      document.getElementById('drawer-date-input').value = door.date || '';
+      }
 
-      const assignedSub = state.subcontractors.find(function(s) { return s.id === door.subcontractorId; });
-      const assignSummary = document.getElementById('drawer-assign-summary');
-      assignSummary.textContent = assignedSub
-        ? `👷 ${assignedSub.name}${door.date ? ' • ' + door.date : ''}`
-        : (door.date ? `📅 Date: ${door.date}` : '👷 Assign Subcontractor & Date');
-
+      document.getElementById('drawer-remark-input').disabled = isLocked;
       const baseFlat = state.floors[drawerCtx.floor].flats[u.unitKey === '3+4' ? 3 : Number(u.unitKey)];
       const tags = baseFlat.tags || [];
       const remark = baseFlat.remark || '';
@@ -3475,25 +3749,97 @@
       return false;
     }
 
+    function getDefaultStepSubId(door, stepKey) {
+      const steps = getDoorSteps(door);
+      return (steps[stepKey] && steps[stepKey].subId) ||
+             (steps.door && steps.door.subId) ||
+             door.subcontractorId ||
+             selectedWorkerId ||
+             (state.subcontractors[0] && state.subcontractors[0].id) || '';
+    }
+
     function toggleDrawerDoorDone() {
       if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
-      const nextDone = !isDoorDone(door);
-      setDoorDone(door, nextDone);
-      if (nextDone && !door.date) door.date = todayISO();
-      if (!nextDone) door.date = '';
+      const steps = getDoorSteps(door);
+      const nextDone = !Boolean(steps.door.done);
+      steps.door.done = nextDone;
+      if (nextDone) {
+        if (!steps.door.subId) steps.door.subId = getDefaultStepSubId(door, 'door');
+        if (!steps.door.date) steps.door.date = todayISO();
+      } else {
+        steps.door.date = '';
+      }
+      syncDoorLegacyMirrors(door);
       saveState();
       renderDoorDrawer();
       refreshAll();
     }
 
-    function updateDoorMeta() {
+    function toggleDoorStepDone(stepKey) {
       if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
       const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
       const door = u.doors[drawerCtx.doorIdx];
-      door.subcontractorId = document.getElementById('drawer-sub-select').value;
-      door.date = document.getElementById('drawer-date-input').value;
+      const steps = getDoorSteps(door);
+      const stp = steps[stepKey];
+      if (!stp) return;
+      const nextDone = !Boolean(stp.done);
+      stp.done = nextDone;
+      if (nextDone) {
+        if (!stp.subId) stp.subId = getDefaultStepSubId(door, stepKey);
+        if (!stp.date) stp.date = (steps.door.date && stepKey !== 'frame') ? steps.door.date : todayISO();
+        if (stepKey === 'frame') door.frameNeeded = true;
+      } else {
+        stp.date = '';
+      }
+      syncDoorLegacyMirrors(door);
+      saveState();
+      renderDoorDrawer();
+      refreshAll();
+    }
+
+    function markDrawerHardwareBundle() {
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
+      const door = u.doors[drawerCtx.doorIdx];
+      const steps = getDoorSteps(door);
+      const subId = getDefaultStepSubId(door, 'door');
+      const dt = steps.door.date || todayISO();
+      ['door', 'handle', 'lock', 'magnet'].forEach(function(k) {
+        steps[k].done = true;
+        if (!steps[k].subId) steps[k].subId = subId;
+        if (!steps[k].date) steps[k].date = dt;
+      });
+      syncDoorLegacyMirrors(door);
+      saveState();
+      renderDoorDrawer();
+      refreshAll();
+      showToast('Door + Handle + Lock + Magnet marked done');
+    }
+
+    function updateDoorStepMeta(stepKey) {
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
+      const door = u.doors[drawerCtx.doorIdx];
+      const steps = getDoorSteps(door);
+      const stp = steps[stepKey];
+      if (!stp) return;
+      const subEl = document.getElementById('drawer-step-sub-' + stepKey);
+      const dateEl = document.getElementById('drawer-step-date-' + stepKey);
+      if (subEl) stp.subId = subEl.value;
+      if (dateEl) stp.date = dateEl.value;
+      syncDoorLegacyMirrors(door);
+      saveState();
+      renderDoorDrawer();
+      refreshAll();
+    }
+
+    function toggleDoorFrameNeeded(val) {
+      if (!drawerCtx || isFloorLockedGuard(drawerCtx.floor)) return;
+      const u = getFloorUnits(drawerCtx.floor).find(function(item) { return item.unitKey === drawerCtx.unitKey; });
+      const door = u.doors[drawerCtx.doorIdx];
+      door.frameNeeded = Boolean(val);
       saveState();
       renderDoorDrawer();
       refreshAll();
@@ -3607,7 +3953,7 @@
       document.getElementById('kpi-pct').textContent = `${s.pct}% Done`;
       document.getElementById('kpi-rem').textContent = s.remaining;
 
-      document.getElementById('sum-type-bars').innerHTML = Object.values(s.byType).map(function(t) {
+      const typeBarsHtml = Object.values(s.byType).map(function(t) {
         const pct = t.total ? Math.round((t.done / t.total) * 100) : 0;
         return `
           <div>
@@ -3621,11 +3967,32 @@
           </div>
         `;
       }).join('');
+      const stTot = s.stepTotals || { frame: 0, frameNeeded: 0, handle: 0, lock: 0, magnet: 0 };
+      document.getElementById('sum-type-bars').innerHTML = typeBarsHtml + `
+        <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-bold text-amber-900">🪵 Frames</span>
+            <span class="font-black text-amber-800">${stTot.frame}${stTot.frameNeeded > 0 ? '/' + stTot.frameNeeded : ''}</span>
+          </div>
+          <div class="rounded-xl bg-sky-50/70 border border-sky-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-bold text-sky-900">🔩 Handles</span>
+            <span class="font-black text-sky-800">${stTot.handle}/${s.total}</span>
+          </div>
+          <div class="rounded-xl bg-violet-50/70 border border-violet-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-bold text-violet-900">🔐 Locks</span>
+            <span class="font-black text-violet-800">${stTot.lock}/${s.total}</span>
+          </div>
+          <div class="rounded-xl bg-pink-50/70 border border-pink-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-bold text-pink-900">🧲 Magnets</span>
+            <span class="font-black text-pink-800">${stTot.magnet}/${s.total}</span>
+          </div>
+        </div>
+      `;
 
       const isSummaryFiltered = sumSelectedFloors.size < TOTAL_FLOORS;
       const allTimeSummary = isSummaryFiltered ? computeStats(null) : s;
       document.getElementById('sum-worker-cards').innerHTML = state.subcontractors.map(function(sub) {
-        const st = s.bySub[sub.id] || { done: 0, main: 0, bedroom: 0, bathroom: 0, earned: 0 };
+        const st = s.bySub[sub.id] || { done: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0 };
         const allSt = allTimeSummary.bySub[sub.id] || st;
         const paid = getWorkerTotalPaid(sub.id);
         const left = allSt.earned - paid;
@@ -3638,10 +4005,10 @@
                 <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
                 <span class="text-sm md:text-base font-black text-slate-900 truncate">${escapeHtml(sub.name)}</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">${st.done} Done</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">${st.done} Doors</span>
             </div>
             <div class="text-[11px] md:text-xs font-semibold text-slate-500">
-              Main: ${st.main} • Bed: ${st.bedroom} • Bath: ${st.bathroom}
+              M:${st.main} • B:${st.bedroom} • Bt:${st.bathroom}${st.frame > 0 ? ' • Fr:' + st.frame : ''}
             </div>
             <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] md:text-xs font-extrabold">
               <span class="text-slate-600">${isSummaryFiltered ? 'Filtered: ' : 'Earned: '}${formatINR(st.earned)}</span>
@@ -3770,6 +4137,12 @@
       document.getElementById('bulk-type-main').checked = true;
       document.getElementById('bulk-type-bedroom').checked = true;
       document.getElementById('bulk-type-bathroom').checked = true;
+      ['door', 'handle', 'lock', 'magnet'].forEach(function(k) {
+        const el = document.getElementById('bulk-step-' + k);
+        if (el) el.checked = true;
+      });
+      const frameCb = document.getElementById('bulk-step-frame');
+      if (frameCb) frameCb.checked = false;
       document.getElementById('bulk-individual-details').open = false;
 
       renderBulkUnitsGrid();
@@ -3893,26 +4266,39 @@
       const subId = document.getElementById('bulk-sub-select').value;
       const dateVal = document.getElementById('bulk-date-input').value;
       const targets = getBulkCandidateDoors().filter(function(c) { return c.checked; });
+      const selectedSteps = STEP_KEYS.filter(function(k) {
+        const el = document.getElementById('bulk-step-' + k);
+        return el ? el.checked : (k === 'door');
+      });
 
       if (targets.length === 0) {
         showToast('Select at least one room and door');
         return;
       }
+      if (selectedSteps.length === 0) {
+        showToast('Select at least one work step');
+        return;
+      }
 
       targets.forEach(function(item) {
-        setDoorDone(item.door, markDone);
-        if (subId) item.door.subcontractorId = subId;
-        if (markDone) {
-          item.door.date = dateVal || todayISO();
-        } else {
-          item.door.date = '';
-        }
+        const steps = getDoorSteps(item.door);
+        selectedSteps.forEach(function(sk) {
+          steps[sk].done = Boolean(markDone);
+          if (subId) steps[sk].subId = subId;
+          if (markDone) {
+            steps[sk].date = dateVal || todayISO();
+            if (sk === 'frame') item.door.frameNeeded = true;
+          } else {
+            steps[sk].date = '';
+          }
+        });
+        syncDoorLegacyMirrors(item.door);
       });
 
       saveState();
       closeBulkModal();
       refreshAll();
-      showToast(`${markDone ? 'Marked' : 'Reset'} ${targets.length} door${targets.length === 1 ? '' : 's'} on Floor ${activeFloor}`);
+      showToast(`${markDone ? 'Marked' : 'Reset'} ${targets.length} door${targets.length === 1 ? '' : 's'} (${selectedSteps.length} step${selectedSteps.length === 1 ? '' : 's'}) on Floor ${activeFloor}`);
     }
 
     // =========================================================================
@@ -3940,35 +4326,46 @@
       const dayMap = {};
       function ensureDay(dStr) {
         if (!dayMap[dStr]) {
-          dayMap[dStr] = { doors: [], bySub: {}, payments: [], totalPaid: 0, totalEarned: 0 };
+          dayMap[dStr] = { doors: [], bySub: {}, payments: [], totalPaid: 0, totalEarned: 0, stepCount: 0 };
         }
         return dayMap[dStr];
       }
 
+      const stepMetaMap = {};
+      STEP_DEFS.forEach(function(def) { stepMetaMap[def.key] = def; });
+
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         getFloorUnits(f).forEach(function(u) {
           u.doors.forEach(function(d, idx) {
-            if (!isDoorDone(d) || !d.date) return;
-            const entry = ensureDay(d.date);
-            const subKey = d.subcontractorId || '__unassigned__';
-            const rate = getDoorRateByType(d.type);
-            entry.doors.push({
-              floor: f,
-              unitKey: u.unitKey,
-              doorIdx: idx,
-              flat: u.shortTitle,
-              door: u.doorLabels[idx],
-              type: d.type,
-              subcontractorId: d.subcontractorId || '',
-              rate: rate
+            const steps = getDoorSteps(d);
+            STEP_KEYS.forEach(function(sk) {
+              const stp = steps[sk];
+              if (!stp || !stp.done || !stp.date) return;
+              const entry = ensureDay(stp.date);
+              const subKey = stp.subId || '__unassigned__';
+              const rate = stp.subId ? getSubStepRate(stp.subId, d.type, sk, stp.date) : 0;
+              const def = stepMetaMap[sk];
+              entry.doors.push({
+                floor: f,
+                unitKey: u.unitKey,
+                doorIdx: idx,
+                flat: u.shortTitle,
+                door: u.doorLabels[idx],
+                stepKey: sk,
+                stepLabel: def ? def.label : sk,
+                type: d.type,
+                subcontractorId: stp.subId || '',
+                rate: rate
+              });
+              entry.stepCount++;
+              entry.totalEarned += rate;
+              if (!entry.bySub[subKey]) {
+                entry.bySub[subKey] = { count: 0, earned: 0, door: 0, frame: 0, handle: 0, lock: 0, magnet: 0 };
+              }
+              entry.bySub[subKey].count++;
+              entry.bySub[subKey].earned += rate;
+              entry.bySub[subKey][sk] = (entry.bySub[subKey][sk] || 0) + 1;
             });
-            entry.totalEarned += rate;
-            if (!entry.bySub[subKey]) {
-              entry.bySub[subKey] = { count: 0, earned: 0, main: 0, bedroom: 0, bathroom: 0 };
-            }
-            entry.bySub[subKey].count++;
-            entry.bySub[subKey].earned += rate;
-            entry.bySub[subKey][d.type]++;
           });
         });
       }
@@ -4062,12 +4459,12 @@
         : selectedCalendarDate;
 
       document.getElementById('cal-day-title').textContent = prettyDate;
-      document.getElementById('cal-day-badge').textContent = `${selInfo.doors.length} Door${selInfo.doors.length === 1 ? '' : 's'}`;
+      document.getElementById('cal-day-badge').textContent = `${selInfo.doors.length} Task${selInfo.doors.length === 1 ? '' : 's'}`;
 
       const activeContractorsCount = Object.keys(selInfo.bySub).length;
       document.getElementById('cal-day-kpis').innerHTML = `
         <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5">
-          <div class="text-[10px] font-extrabold uppercase text-emerald-700">Doors Done</div>
+          <div class="text-[10px] font-extrabold uppercase text-emerald-700">Work Logged</div>
           <div class="text-base md:text-xl font-black text-emerald-700">${selInfo.doors.length}</div>
           <div class="text-[10px] font-semibold text-emerald-700">${activeContractorsCount} contractor${activeContractorsCount === 1 ? '' : 's'}</div>
         </div>
@@ -4094,17 +4491,23 @@
           const name = subObj ? subObj.name : 'Unassigned Contractor';
           const c = subObj ? (getSubcontractorColor(subObj.id) || '#10b981') : '#64748b';
           const ini = subObj ? getSubcontractorInitials(subObj.id) : '—';
+          const stepParts = [];
+          if (row.door) stepParts.push('Door:' + row.door);
+          if (row.frame) stepParts.push('Frame:' + row.frame);
+          if (row.handle) stepParts.push('H:' + row.handle);
+          if (row.lock) stepParts.push('L:' + row.lock);
+          if (row.magnet) stepParts.push('Mg:' + row.magnet);
           return `
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex items-center justify-between gap-2" style="border-left: 4px solid ${c};">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
                 <div class="min-w-0">
                   <div class="text-xs md:text-sm font-black text-slate-900 truncate">${escapeHtml(name)}</div>
-                  <div class="text-[10px] md:text-[11px] font-semibold text-slate-500">Main: ${row.main} • Bed: ${row.bedroom} • Bath: ${row.bathroom}</div>
+                  <div class="text-[10px] md:text-[11px] font-semibold text-slate-500">${stepParts.join(' • ') || (row.count + ' items')}</div>
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-xs md:text-sm font-black text-emerald-700">${row.count} door${row.count === 1 ? '' : 's'}</div>
+                <div class="text-xs md:text-sm font-black text-emerald-700">${row.count} item${row.count === 1 ? '' : 's'}</div>
                 <div class="text-[10px] font-bold text-slate-500">${formatINR(row.earned)}</div>
               </div>
             </div>
@@ -4151,7 +4554,7 @@
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
                 <span class="font-black text-indigo-700">F${d.floor}</span>
                 <span class="font-bold text-slate-800">${escapeHtml(d.flat)}</span>
-                <span class="text-slate-600 truncate">— ${escapeHtml(d.door)}</span>
+                <span class="text-slate-600 truncate">— ${escapeHtml(d.door)} (${escapeHtml(d.stepLabel || 'Door')})</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] font-bold text-slate-500">${escapeHtml(name.split(' ')[0])}</span>
@@ -4164,29 +4567,14 @@
     }
 
     // =========================================================================
-    // 12. SUBCONTRACTORS, DOOR RATES & PAYMENT CALCULATOR (TAB 4)
+    // 12. SUBCONTRACTORS, CUSTOM RATES & PAYMENT CALCULATOR (TAB 4)
     // =========================================================================
     function openSettingsModal() {
-      const rates = state.doorRates || { main: 0, bedroom: 0, bathroom: 0 };
-      document.getElementById('rate-main-in').value = rates.main || 0;
-      document.getElementById('rate-bedroom-in').value = rates.bedroom || 0;
-      document.getElementById('rate-bathroom-in').value = rates.bathroom || 0;
       renderBackupVersionsList();
       fetchServerBackupMeta();
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
-    function saveDoorRates() {
-      state.doorRates = {
-        main: Math.max(0, Number(document.getElementById('rate-main-in').value) || 0),
-        bedroom: Math.max(0, Number(document.getElementById('rate-bedroom-in').value) || 0),
-        bathroom: Math.max(0, Number(document.getElementById('rate-bathroom-in').value) || 0)
-      };
-      saveState();
-      closeSettingsModal();
-      refreshAll();
-      showToast('Door rates updated');
-    }
 
     function renderBackupVersionsList() {
       const wrap = document.getElementById('backup-versions-list');
@@ -4449,18 +4837,20 @@
         return;
       }
 
-      const wStats = b.bySub[activeSub.id] || { done: 0, total: 0, main: 0, bedroom: 0, bathroom: 0, earned: 0 };
+      const wStats = b.bySub[activeSub.id] || { done: 0, total: 0, main: 0, bedroom: 0, bathroom: 0, frame: 0, handle: 0, lock: 0, magnet: 0, earned: 0 };
       const totalPaid = getWorkerTotalPaid(activeSub.id);
       const balanceLeft = wStats.earned - totalPaid;
+      const activeRates = getSubRatesOnDate(activeSub.id, '');
+      const hist = getSortedRateHistory(activeSub);
 
       titleEl.textContent = activeSub.name;
-      subEl.textContent = `Rates — Main: ${formatINR(getDoorRateByType('main'))} • Bed: ${formatINR(getDoorRateByType('bedroom'))} • Bath: ${formatINR(getDoorRateByType('bathroom'))}`;
+      subEl.textContent = `Door M:${formatINR(activeRates.main)} B:${formatINR(activeRates.bedroom)} Bt:${formatINR(activeRates.bathroom)} • Fr:${formatINR(activeRates.frame)} • H:${formatINR(activeRates.handle)} L:${formatINR(activeRates.lock)} Mg:${formatINR(activeRates.magnet)}`;
 
       kpiWrap.innerHTML = `
         <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
           <div class="text-[10px] md:text-xs font-extrabold uppercase text-slate-400">Total Earned</div>
           <div class="text-lg md:text-2xl font-black text-slate-900 mt-0.5">${formatINR(wStats.earned)}</div>
-          <div class="text-[11px] font-bold text-slate-500">${wStats.done} doors done</div>
+          <div class="text-[11px] font-bold text-slate-500">${wStats.done} doors • ${wStats.frame} frames</div>
         </div>
         <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3">
           <div class="text-[10px] md:text-xs font-extrabold uppercase text-amber-700">Paid / Given</div>
@@ -4473,11 +4863,43 @@
           <div class="text-[11px] font-bold text-indigo-600">${balanceLeft >= 0 ? 'Balance due' : 'Advance overpaid'}</div>
         </div>
         <div class="bg-emerald-50/60 rounded-xl border border-emerald-200 p-3">
-          <div class="text-[10px] md:text-xs font-extrabold uppercase text-emerald-700">Door Mix</div>
-          <div class="text-xs md:text-sm font-black text-emerald-800 mt-1">M:${wStats.main} • Bd:${wStats.bedroom} • Bt:${wStats.bathroom}</div>
-          <div class="text-[11px] font-bold text-emerald-700 mt-0.5">${wStats.total} assigned</div>
+          <div class="text-[10px] md:text-xs font-extrabold uppercase text-emerald-700">Work Mix</div>
+          <div class="text-xs md:text-sm font-black text-emerald-800 mt-1">M:${wStats.main} Bd:${wStats.bedroom} Bt:${wStats.bathroom}</div>
+          <div class="text-[11px] font-bold text-emerald-700 mt-0.5">Fr:${wStats.frame} H:${wStats.handle} L:${wStats.lock} Mg:${wStats.magnet}</div>
         </div>
       `;
+
+      const ratesSumEl = document.getElementById('worker-rates-summary');
+      const ratesBodyEl = document.getElementById('worker-rates-body');
+      if (ratesSumEl) {
+        ratesSumEl.textContent = `💰 Rates & History (${hist.length} version${hist.length === 1 ? '' : 's'})`;
+      }
+      if (ratesBodyEl) {
+        ratesBodyEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px] font-bold text-slate-600">Current rates apply from the latest effective date onward.</div>
+            <button type="button" onclick="openWorkerModal(${escAttrJson(activeSub.id)})" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">✏️ Edit Rates</button>
+          </div>
+          <div class="space-y-1.5">
+            ${hist.slice().reverse().map(function(rev, idx) {
+              const r = rev.rates;
+              const isLatest = idx === 0;
+              return `
+                <div class="flex items-center justify-between gap-2 bg-white rounded-xl border ${isLatest ? 'border-indigo-300' : 'border-slate-200'} px-3 py-2 text-[11px]">
+                  <div class="min-w-0">
+                    <div class="font-black text-slate-900">
+                      ${rev.effectiveFrom ? ('Effective ' + escapeHtml(rev.effectiveFrom)) : 'Baseline / Starting Rates'}
+                      ${isLatest ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] uppercase">Current</span>' : ''}
+                    </div>
+                    <div class="font-semibold text-slate-600 mt-0.5">Door M:${formatINR(r.main)} B:${formatINR(r.bedroom)} Bt:${formatINR(r.bathroom)} • Frame:${formatINR(r.frame)} • H:${formatINR(r.handle)} L:${formatINR(r.lock)} Mg:${formatINR(r.magnet)}</div>
+                  </div>
+                  ${hist.length > 1 ? `<button type="button" onclick="deleteWorkerRateRevision(${escAttrJson(activeSub.id)}, ${escAttrJson(rev.id)})" class="text-rose-500 hover:text-rose-700 font-extrabold px-2 py-0.5 rounded bg-rose-50 shrink-0" title="Remove revision">✕</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
 
       const workerPayments = getWorkerPayments(activeSub.id);
       paySummaryEl.textContent = `💸 Payments Given History (${workerPayments.length} • ${formatINR(totalPaid)})`;
@@ -4498,26 +4920,36 @@
         }).join('');
       }
 
+      const stepDefMap = {};
+      STEP_DEFS.forEach(function(d) { stepDefMap[d.key] = d; });
+
       const allDoneDoors = [];
       const monthSet = new Set();
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         getFloorUnits(f).forEach(function(u) {
           u.doors.forEach(function(d, idx) {
-            if (d.subcontractorId === activeSub.id && isDoorDone(d)) {
-              const ym = (d.date && d.date.length >= 7) ? d.date.slice(0, 7) : 'undated';
+            const steps = getDoorSteps(d);
+            STEP_KEYS.forEach(function(sk) {
+              const stp = steps[sk];
+              if (!stp || !stp.done || stp.subId !== activeSub.id) return;
+              const ym = (stp.date && stp.date.length >= 7) ? stp.date.slice(0, 7) : 'undated';
               monthSet.add(ym);
+              const def = stepDefMap[sk];
               allDoneDoors.push({
                 floor: f,
                 unitKey: u.unitKey,
                 doorIdx: idx,
                 flat: u.shortTitle,
                 door: u.doorLabels[idx],
+                stepKey: sk,
+                stepLabel: def ? def.label : sk,
+                stepCls: def ? def.badgeCls : 'bg-slate-100 text-slate-700',
                 type: d.type,
-                date: d.date || '',
+                date: stp.date || '',
                 ym: ym,
-                rate: getDoorRateByType(d.type)
+                rate: getSubStepRate(activeSub.id, d.type, sk, stp.date)
               });
-            }
+            });
           });
         });
       }
@@ -4538,8 +4970,11 @@
         floorOpts += `<option value="${f}" ${String(workerFilterFloor) === String(f) ? 'selected' : ''}>Floor ${f}</option>`;
       }
       floorSel.innerHTML = floorOpts;
+      const stepSel = document.getElementById('worker-filter-step');
+      if (stepSel) stepSel.value = workerFilterStep;
 
       const filteredDoors = allDoneDoors.filter(function(item) {
+        if (workerFilterStep !== 'all' && item.stepKey !== workerFilterStep) return false;
         if (workerFilterMonth !== 'all' && item.ym !== workerFilterMonth) return false;
         if (workerFilterFloor !== 'all' && String(item.floor) !== String(workerFilterFloor)) return false;
         return true;
@@ -4549,19 +4984,19 @@
       });
 
       const filteredTotalAmt = filteredDoors.reduce(function(sum, d) { return sum + d.rate; }, 0);
-      document.getElementById('worker-filtered-badge').textContent = `${filteredDoors.length} Doors • ${formatINR(filteredTotalAmt)}`;
+      document.getElementById('worker-filtered-badge').textContent = `${filteredDoors.length} Item${filteredDoors.length === 1 ? '' : 's'} • ${formatINR(filteredTotalAmt)}`;
 
       if (filteredDoors.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs md:text-sm font-semibold text-slate-400">No completed doors match the selected filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs md:text-sm font-semibold text-slate-400">No completed work items match the selected filter.</td></tr>`;
       } else {
-        const typeLabelMap = { main: 'Main', bedroom: 'Bedroom', bathroom: 'Bathroom' };
+        const typeLabelMap = { main: 'Main', bedroom: 'Bed', bathroom: 'Bath' };
         tbody.innerHTML = filteredDoors.map(function(item) {
           return `
             <tr onclick="selectFloor(${item.floor}); switchTab('walk'); openDoorDrawer(${item.floor}, ${escAttrJson(item.unitKey)}, ${item.doorIdx});" class="cursor-pointer hover:bg-indigo-50/50 transition-colors">
               <td class="py-2.5 px-3 font-black text-indigo-700">Floor ${item.floor}</td>
               <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(item.flat)}</td>
               <td class="py-2.5 px-3 font-semibold text-slate-700">${escapeHtml(item.door)}</td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">${typeLabelMap[item.type] || item.type}</span></td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md ${item.stepCls} text-[11px] font-extrabold">${escapeHtml(item.stepLabel)}</span> <span class="text-[10px] font-bold text-slate-400">${typeLabelMap[item.type] || ''}</span></td>
               <td class="py-2.5 px-3 text-slate-500 font-semibold">${escapeHtml(item.date || '—')}</td>
               <td class="py-2.5 px-3 text-right font-black text-emerald-700">${formatINR(item.rate)}</td>
             </tr>
@@ -4578,14 +5013,33 @@
       });
     }
 
+    function toggleWorkerEffectiveDateRow() {
+      const dateRadio = document.getElementById('worker-rate-mode-date');
+      const row = document.getElementById('worker-effective-date-row');
+      if (row) row.classList.toggle('hidden', !(dateRadio && dateRadio.checked));
+    }
+
     function openWorkerModal(id) {
       const edit = id ? state.subcontractors.find(function(s) { return s.id === id; }) : null;
       const defaultColor = edit ? (getSubcontractorColor(edit.id) || CONTRACTOR_PALETTE[0].hex) : CONTRACTOR_PALETTE[state.subcontractors.length % CONTRACTOR_PALETTE.length].hex;
-      document.getElementById('worker-modal-title').textContent = edit ? 'Edit Subcontractor' : 'Add Subcontractor';
+      const rates = edit ? getSubRatesOnDate(edit.id, '') : Object.assign({}, DEFAULT_SUB_RATES);
+      document.getElementById('worker-modal-title').textContent = edit ? 'Edit Subcontractor & Rates' : 'Add Subcontractor';
       document.getElementById('worker-edit-id').value = edit ? edit.id : '';
       document.getElementById('worker-name-in').value = edit ? edit.name : '';
       document.getElementById('worker-phone-in').value = edit ? (edit.phone || '') : '';
       document.getElementById('worker-note-in').value = edit ? (edit.note || '') : '';
+      ['main', 'bedroom', 'bathroom', 'frame', 'handle', 'lock', 'magnet'].forEach(function(k) {
+        const el = document.getElementById('worker-rate-' + k);
+        if (el) el.value = rates[k] !== undefined ? rates[k] : DEFAULT_SUB_RATES[k];
+      });
+      const modeWrap = document.getElementById('worker-rate-mode-wrap');
+      if (modeWrap) modeWrap.classList.toggle('hidden', !edit);
+      const modeDate = document.getElementById('worker-rate-mode-date');
+      if (modeDate) modeDate.checked = true;
+      const efDate = document.getElementById('worker-rate-effective-date');
+      if (efDate) efDate.value = todayISO();
+      toggleWorkerEffectiveDateRow();
+
       document.getElementById('worker-color-picker').innerHTML = CONTRACTOR_PALETTE.map(function(p) {
         return `<button type="button" data-color="${p.hex}" onclick="selectWorkerColor('${p.hex}')" class="worker-color-swatch w-7 h-7 rounded-full" style="background:${p.hex}" title="${p.label}"></button>`;
       }).join('');
@@ -4602,23 +5056,81 @@
       const phone = document.getElementById('worker-phone-in').value.trim();
       const note = document.getElementById('worker-note-in').value.trim();
       const color = document.getElementById('worker-color-in').value || CONTRACTOR_PALETTE[0].hex;
+      const newRates = normalizeRateCard({
+        main: Number(document.getElementById('worker-rate-main').value),
+        bedroom: Number(document.getElementById('worker-rate-bedroom').value),
+        bathroom: Number(document.getElementById('worker-rate-bathroom').value),
+        frame: Number(document.getElementById('worker-rate-frame').value),
+        handle: Number(document.getElementById('worker-rate-handle').value),
+        lock: Number(document.getElementById('worker-rate-lock').value),
+        magnet: Number(document.getElementById('worker-rate-magnet').value)
+      }, DEFAULT_SUB_RATES);
 
       if (id) {
         const sub = state.subcontractors.find(function(s) { return s.id === id; });
-        if (sub) { sub.name = name; sub.phone = phone; sub.note = note; sub.color = color; }
+        if (sub) {
+          const prevRates = getSubRatesOnDate(sub.id, '');
+          const ratesChanged = JSON.stringify(prevRates) !== JSON.stringify(newRates);
+          sub.name = name;
+          sub.phone = phone;
+          sub.note = note;
+          sub.color = color;
+          if (ratesChanged || !Array.isArray(sub.rateHistory) || sub.rateHistory.length === 0) {
+            const applyAll = Boolean(document.getElementById('worker-rate-mode-all')?.checked);
+            if (applyAll) {
+              sub.rateHistory = [{ id: 'rh_base', effectiveFrom: '', rates: Object.assign({}, newRates), updatedAt: todayISO() }];
+            } else {
+              const efDate = document.getElementById('worker-rate-effective-date').value || todayISO();
+              const hist = getSortedRateHistory(sub);
+              const existingIdx = hist.findIndex(function(h) { return h.effectiveFrom === efDate; });
+              if (existingIdx >= 0) {
+                hist[existingIdx].rates = Object.assign({}, newRates);
+                hist[existingIdx].updatedAt = todayISO();
+              } else {
+                hist.push({ id: 'rh_' + Date.now(), effectiveFrom: efDate, rates: Object.assign({}, newRates), updatedAt: todayISO() });
+              }
+              sub.rateHistory = hist;
+            }
+            const sorted = getSortedRateHistory(sub);
+            sub.rates = Object.assign({}, sorted[sorted.length - 1].rates);
+          }
+        }
       } else {
         const newId = 'sub-' + Date.now();
-        state.subcontractors.push({ id: newId, name: name, phone: phone, note: note, color: color });
+        state.subcontractors.push({
+          id: newId,
+          name: name,
+          phone: phone,
+          note: note,
+          color: color,
+          rates: Object.assign({}, newRates),
+          rateHistory: [{ id: 'rh_base', effectiveFrom: '', rates: Object.assign({}, newRates), updatedAt: todayISO() }]
+        });
         selectedWorkerId = newId;
       }
       saveState();
       closeWorkerModal();
       refreshAll();
-      showToast('Subcontractor saved');
+      showToast('Subcontractor & rates saved');
+    }
+
+    function deleteWorkerRateRevision(subId, revId) {
+      const sub = state.subcontractors.find(function(s) { return s.id === subId; });
+      if (!sub) return;
+      const hist = getSortedRateHistory(sub);
+      if (hist.length <= 1) {
+        showToast('Keep at least 1 base rate entry');
+        return;
+      }
+      sub.rateHistory = hist.filter(function(h) { return h.id !== revId; });
+      const sorted = getSortedRateHistory(sub);
+      sub.rates = Object.assign({}, sorted[sorted.length - 1].rates);
+      saveState();
+      refreshAll();
+      showToast('Rate revision removed');
     }
 
     function deleteWorker(id) {
-      if (id === 'sub-inhouse') { showToast('In-House Team is required for Hajiri integration'); return; }
       if (state.subcontractors.length <= 1) { showToast('Keep at least 1 worker'); return; }
       const sub = state.subcontractors.find(function(s) { return s.id === id; });
       const label = sub ? sub.name : 'this subcontractor';
@@ -4630,7 +5142,11 @@
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         for (let n = 1; n <= 6; n++) {
           state.floors[f].flats[n].doors.forEach(function(d) {
-            if (d.subcontractorId === id) d.subcontractorId = '';
+            const steps = getDoorSteps(d);
+            STEP_KEYS.forEach(function(sk) {
+              if (steps[sk].subId === id) steps[sk].subId = '';
+            });
+            syncDoorLegacyMirrors(d);
           });
         }
       }
@@ -4693,16 +5209,16 @@
 
       const isHi = exportLang === 'hi';
       const T = isHi ? {
-        headerTitle: 'अंधेरी साइट (दरवाज़े) • डोर हिसाब और पेमेंट स्लिप',
+        headerTitle: 'अंधेरी साइट (दरवाज़े) • काम और पेमेंट स्लिप',
         contractor: 'ठेकेदार',
         dateLbl: 'तारीख',
         filterLbl: 'फ़िल्टर',
         allFloors: 'सभी फ्लोर (1–22)',
         allMonths: 'सभी महीने',
-        ratesTitle: 'दर (प्रति दरवाज़ा)',
-        mainShort: 'M = मेन',
-        bedShort: 'B = बेडरूम',
-        bathShort: 'Bt = बाथरूम',
+        ratesTitle: 'दर',
+        mainShort: 'M=मेन',
+        bedShort: 'B=बेड',
+        bathShort: 'Bt=बाथ',
         earnedLbl: 'कुल कमाई',
         paidLbl: 'दिया गया (जमा)',
         leftLbl: 'बाकी बकाया',
@@ -4710,7 +5226,7 @@
         doorsCount: 'दरवाज़े',
         floorWorkTitle: 'फ्लोर के अनुसार पूरा काम (संक्षिप्त)',
         floorWord: 'फ्लोर',
-        noWork: 'इस फ़िल्टर में कोई पूरा दरवाज़ा नहीं है।',
+        noWork: 'इस फ़िल्टर में कोई पूरा काम नहीं है।',
         payHistTitle: 'दिए गए पेमेंट का विवरण',
         noPay: 'कोई पेमेंट नहीं दिया गया',
         footerNote: 'Andheri Site (Doors) • सभी अंक अंग्रेज़ी (0-9) में हैं'
@@ -4721,10 +5237,10 @@
         filterLbl: 'Filter',
         allFloors: 'All Floors (1–22)',
         allMonths: 'All Months',
-        ratesTitle: 'Rates / Door',
-        mainShort: 'M = Main',
-        bedShort: 'B = Bedroom',
-        bathShort: 'Bt = Bathroom',
+        ratesTitle: 'Rates',
+        mainShort: 'M=Main',
+        bedShort: 'B=Bed',
+        bathShort: 'Bt=Bath',
         earnedLbl: 'TOTAL EARNED',
         paidLbl: 'PAID / GIVEN',
         leftLbl: 'BALANCE LEFT',
@@ -4732,47 +5248,60 @@
         doorsCount: 'Doors',
         floorWorkTitle: 'FLOOR-WISE COMPLETED WORK (COMPACT)',
         floorWord: 'Floor',
-        noWork: 'No completed doors in selected filter.',
+        noWork: 'No completed work in selected filter.',
         payHistTitle: 'PAYMENTS GIVEN HISTORY',
         noPay: 'No payments recorded yet',
         footerNote: 'Generated by Andheri Site (Doors)'
       };
 
-      // Gather filtered completed doors for this contractor
+      // Gather filtered completed work steps for this contractor
       const floorGroups = {};
       let totalDoors = 0;
-      let countM = 0, countB = 0, countBt = 0;
+      let countM = 0, countB = 0, countBt = 0, countFr = 0, countHw = 0;
       let totalEarned = 0;
 
       for (let f = 1; f <= TOTAL_FLOORS; f++) {
         if (workerFilterFloor !== 'all' && String(f) !== String(workerFilterFloor)) continue;
         getFloorUnits(f).forEach(function(u) {
           u.doors.forEach(function(d) {
-            if (d.subcontractorId === sub.id && isDoorDone(d)) {
-              const ym = (d.date && d.date.length >= 7) ? d.date.slice(0, 7) : 'undated';
+            const steps = getDoorSteps(d);
+            STEP_KEYS.forEach(function(sk) {
+              if (workerFilterStep !== 'all' && sk !== workerFilterStep) return;
+              const stp = steps[sk];
+              if (!stp || !stp.done || stp.subId !== sub.id) return;
+              const ym = (stp.date && stp.date.length >= 7) ? stp.date.slice(0, 7) : 'undated';
               if (workerFilterMonth !== 'all' && ym !== workerFilterMonth) return;
 
-              const rate = getDoorRateByType(d.type);
-              totalDoors++;
+              const rate = getSubStepRate(sub.id, d.type, sk, stp.date);
               totalEarned += rate;
-              if (d.type === 'main') countM++;
-              else if (d.type === 'bedroom') countB++;
-              else if (d.type === 'bathroom') countBt++;
 
               if (!floorGroups[f]) {
-                floorGroups[f] = { floor: f, flats: {}, doors: 0, amount: 0 };
+                floorGroups[f] = { floor: f, flats: {}, doors: 0, frames: 0, amount: 0 };
               }
-              floorGroups[f].doors++;
               floorGroups[f].amount += rate;
 
               const flatKey = u.shortTitle;
               if (!floorGroups[f].flats[flatKey]) {
-                floorGroups[f].flats[flatKey] = { m: 0, b: 0, bt: 0 };
+                floorGroups[f].flats[flatKey] = { m: 0, b: 0, bt: 0, fr: 0, h: 0, l: 0, mg: 0 };
               }
-              if (d.type === 'main') floorGroups[f].flats[flatKey].m++;
-              else if (d.type === 'bedroom') floorGroups[f].flats[flatKey].b++;
-              else if (d.type === 'bathroom') floorGroups[f].flats[flatKey].bt++;
-            }
+
+              if (sk === 'door') {
+                totalDoors++;
+                floorGroups[f].doors++;
+                if (d.type === 'main') { countM++; floorGroups[f].flats[flatKey].m++; }
+                else if (d.type === 'bedroom') { countB++; floorGroups[f].flats[flatKey].b++; }
+                else if (d.type === 'bathroom') { countBt++; floorGroups[f].flats[flatKey].bt++; }
+              } else if (sk === 'frame') {
+                countFr++;
+                floorGroups[f].frames++;
+                floorGroups[f].flats[flatKey].fr++;
+              } else {
+                countHw++;
+                if (sk === 'handle') floorGroups[f].flats[flatKey].h++;
+                else if (sk === 'lock') floorGroups[f].flats[flatKey].l++;
+                else if (sk === 'magnet') floorGroups[f].flats[flatKey].mg++;
+              }
+            });
           });
         });
       }
@@ -4780,11 +5309,11 @@
       const workerPayments = getWorkerPayments(sub.id);
       const totalPaid = getWorkerTotalPaid(sub.id);
       const allTimeStats = computeStats(null).bySub[sub.id] || { earned: 0 };
-      const isFiltered = (workerFilterMonth !== 'all' || workerFilterFloor !== 'all');
+      const isFiltered = (workerFilterMonth !== 'all' || workerFilterFloor !== 'all' || workerFilterStep !== 'all');
       const effectiveEarned = isFiltered ? totalEarned : allTimeStats.earned;
       const balanceLeft = allTimeStats.earned - totalPaid;
 
-      // Build compact floor rows: e.g. "401(2B), 404(2B), 405(2B)"
+      // Build compact floor rows: e.g. "401(2B+Fr), 404(2B)"
       const sortedFloors = Object.keys(floorGroups).map(Number).sort(function(a, b) { return a - b; });
       const measureCanvas = document.createElement('canvas');
       const mCtx = measureCanvas.getContext('2d');
@@ -4798,13 +5327,18 @@
           if (c.m > 0) tags.push(c.m === 1 ? 'M' : (c.m + 'M'));
           if (c.b > 0) tags.push(c.b === 1 ? 'B' : (c.b + 'B'));
           if (c.bt > 0) tags.push(c.bt === 1 ? 'Bt' : (c.bt + 'Bt'));
+          if (c.fr > 0) tags.push(c.fr === 1 ? 'Fr' : (c.fr + 'Fr'));
+          const doorMax = c.m + c.b + c.bt;
+          if (c.h > 0 && c.h !== doorMax) tags.push(c.h + 'H');
+          if (c.l > 0 && c.l !== doorMax) tags.push(c.l + 'L');
+          if (c.mg > 0 && c.mg !== doorMax) tags.push(c.mg + 'Mg');
           return `${flNum}(${tags.join('+')})`;
         });
         const detailStr = flatParts.join(', ');
         const wrapped = wrapCanvasLines(mCtx, detailStr, 440);
         return {
           floor: f,
-          doors: fg.doors,
+          doors: fg.doors + (fg.frames > 0 ? '+' + fg.frames + 'F' : ''),
           amount: fg.amount,
           lines: wrapped,
           rowHeight: Math.max(46, wrapped.length * 28 + 18)
@@ -4884,13 +5418,14 @@
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#334155';
-      ctx.font = '800 16px Inter, sans-serif';
-      const rateStr = `${T.ratesTitle}:  M ₹${getDoorRateByType('main')}  •  B ₹${getDoorRateByType('bedroom')}  •  Bt ₹${getDoorRateByType('bathroom')}`;
-      ctx.fillText(rateStr, 66, y + 29);
+      ctx.font = '800 15px Inter, sans-serif';
+      const curRates = getSubRatesOnDate(sub.id, '');
+      const rateStr = `${T.ratesTitle}: M ₹${curRates.main} • B ₹${curRates.bedroom} • Bt ₹${curRates.bathroom} • Fr ₹${curRates.frame} • H/L/Mg ₹${curRates.handle}/${curRates.lock}/${curRates.magnet}`;
+      ctx.fillText(rateStr, 66, y + 29, W - 260);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#4f46e5';
-      ctx.font = '800 15px Inter, sans-serif';
+      ctx.font = '800 14px Inter, sans-serif';
       ctx.fillText(`${T.mainShort} | ${T.bedShort} | ${T.bathShort}`, W - 66, y + 29);
 
       // 3 KPI Boxes (Earned, Paid/Given, Total Balance Left)
@@ -4902,7 +5437,7 @@
           bg: '#f8fafc', border: '#cbd5e1', titleCol: '#475569', valCol: '#0f172a',
           title: T.earnedLbl,
           val: formatINR(effectiveEarned),
-          sub: `${totalDoors} ${T.doorsCount} (${countM}M, ${countB}B, ${countBt}Bt)`
+          sub: `${totalDoors} ${T.doorsCount} (${countM}M,${countB}B,${countBt}Bt)${countFr > 0 ? ' • ' + countFr + 'Fr' : ''}`
         },
         {
           bg: '#fffbeb', border: '#fde68a', titleCol: '#b45309', valCol: '#b45309',

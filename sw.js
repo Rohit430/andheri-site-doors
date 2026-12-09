@@ -1,4 +1,4 @@
-const CACHE_NAME = 'andheri-doors-v8';
+const CACHE_NAME = 'andheri-doors-v9';
 const META_CACHE = 'andheri-notif-meta-v1';
 const APP_SHELL = [
   './',
@@ -160,7 +160,7 @@ self.addEventListener('periodicsync', (event) => {
       const st = (json && json.state) ? json.state : json;
       if (!st || !st.floors) return;
       let done = 0;
-      const isDoneDoor = (d) => d && (typeof d.done === 'boolean' ? d.done : Boolean(d.hung && d.handle && d.lock && d.stopper));
+      const isDoneDoor = (d) => d && ((d.steps && d.steps.door) ? Boolean(d.steps.door.done) : (typeof d.done === 'boolean' ? d.done : Boolean(d.hung && d.handle && d.lock && d.stopper)));
       for (let f = 1; f <= 22; f++) {
         const fl = st.floors[f];
         if (!fl || !fl.flats) continue;

@@ -291,6 +291,8 @@ function countDoorsFromState(state) {
 }
 
 function isDoorDone(d) {
+  if (!d) return false;
+  if (d.steps && d.steps.door) return Boolean(d.steps.door.done);
   return typeof d.done === 'boolean' ? d.done : Boolean(d.hung && d.handle && d.lock && d.stopper);
 }
 
@@ -350,7 +352,7 @@ function syncReadableTabs(ss, state) {
     subCounts[s.id] = 0;
   });
 
-  var doorsRows = [['Floor', 'Flat', 'Door', 'Type', 'Status', 'Subcontractor', 'Date']];
+  var doorsRows = [['Floor', 'Flat', 'Door', 'Type', 'Door Fixing', 'Door Frame', 'Handle', 'Lock', 'Magnet', 'Subcontractor', 'Date']];
   var jodiRows = [['Floor', 'Is Jodi (3+4)', 'Total Doors', 'Completed', 'Remaining']];
 
   if (state.floors) {
@@ -365,22 +367,32 @@ function syncReadableTabs(ss, state) {
       var processFlat = function(flatLabel, doors, customLabels) {
         if (!Array.isArray(doors)) return;
         doors.forEach(function(d, idx) {
+          var steps = (d && d.steps && typeof d.steps === 'object') ? d.steps : {};
           var done = isDoorDone(d);
+          var doorSubId = (steps.door && steps.door.subId) || (d && d.subcontractorId) || '';
+          var doorDate = (steps.door && steps.door.date) || (d && d.date) || '';
           floorTotal++;
           if (done) {
             floorDone++;
-            if (d.subcontractorId && subCounts[d.subcontractorId] !== undefined) {
-              subCounts[d.subcontractorId]++;
+            if (doorSubId && subCounts[doorSubId] !== undefined) {
+              subCounts[doorSubId]++;
             }
           }
+          var stepLabel = function(k, defVal) {
+            return (steps[k] && typeof steps[k].done === 'boolean') ? (steps[k].done ? 'Done' : 'Pending') : defVal;
+          };
           doorsRows.push([
             f,
             flatLabel,
             customLabels ? customLabels[idx] : d.label,
             d.type || '',
             done ? 'Done' : 'Pending',
-            d.subcontractorId ? (subMap[d.subcontractorId] || d.subcontractorId) : '',
-            d.date || ''
+            stepLabel('frame', 'Pending'),
+            stepLabel('handle', done ? 'Done' : 'Pending'),
+            stepLabel('lock', done ? 'Done' : 'Pending'),
+            stepLabel('magnet', done ? 'Done' : 'Pending'),
+            doorSubId ? (subMap[doorSubId] || doorSubId) : '',
+            doorDate
           ]);
         });
       };
