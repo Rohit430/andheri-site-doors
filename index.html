@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-10-03" />
+  <meta name="app-build" content="2026-12-10-04" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -867,8 +867,17 @@
           <input type="date" id="pay-date-in" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800">
         </div>
         <div>
-          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Note / Mode (Optional)</label>
-          <input type="text" id="pay-note-in" placeholder="e.g. Cash advance / UPI" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800">
+          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Payment Mode *</label>
+          <select id="pay-mode-in" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Note (Optional)</label>
+          <input type="text" id="pay-note-in" placeholder="e.g. Door advance / Settlement" class="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800">
         </div>
       </div>
       <div class="flex gap-2">
@@ -5230,6 +5239,7 @@
       document.getElementById('payment-modal-title').textContent = `💸 Pay ${sub.name}`;
       document.getElementById('pay-amount-in').value = '';
       document.getElementById('pay-date-in').value = todayISO();
+      document.getElementById('pay-mode-in').value = 'Cash';
       document.getElementById('pay-note-in').value = '';
       document.getElementById('payment-modal').classList.remove('hidden');
     }
@@ -5244,6 +5254,7 @@
       document.getElementById('payment-modal-title').textContent = '💸 Record Payment Given';
       document.getElementById('pay-amount-in').value = '';
       document.getElementById('pay-date-in').value = isoDate || todayISO();
+      document.getElementById('pay-mode-in').value = 'Cash';
       document.getElementById('pay-note-in').value = '';
       document.getElementById('payment-modal').classList.remove('hidden');
     }
@@ -5251,6 +5262,7 @@
     function saveWorkerPayment() {
       const amount = Number(document.getElementById('pay-amount-in').value);
       const dateVal = document.getElementById('pay-date-in').value;
+      const modeVal = document.getElementById('pay-mode-in').value || 'Cash';
       const noteVal = document.getElementById('pay-note-in').value.trim();
       const wrapVisible = !document.getElementById('pay-worker-select-wrap').classList.contains('hidden');
       const targetSubId = wrapVisible ? document.getElementById('pay-worker-select').value : selectedWorkerId;
@@ -5263,6 +5275,7 @@
         subcontractorId: targetSubId,
         amount: amount,
         date: dateVal,
+        mode: modeVal,
         note: noteVal
       });
       selectedWorkerId = targetSubId;
@@ -6758,7 +6771,7 @@
           _reloadedForSw = true;
           window.location.reload();
         });
-        navigator.serviceWorker.register('./sw.js').then(function(reg) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
           _swReg = reg;
           reg.update().catch(function() {});
           syncAndheriNotifMetaToSw();
