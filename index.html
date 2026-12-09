@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-09-04" />
+  <meta name="app-build" content="2026-12-10-01" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -910,9 +910,9 @@
         <div class="pt-2 border-t border-slate-200 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-black uppercase text-indigo-700">Subcontractor Rate Card (₹)</span>
-            <span class="text-[10px] font-bold text-slate-400">Door Hanging + Misc + Frame</span>
+            <span class="text-[10px] font-bold text-slate-400">Handle/Lock/Magnet Included</span>
           </div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
               <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🚪 Main</label>
               <input type="number" min="0" step="1" id="worker-rate-main" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
@@ -925,23 +925,9 @@
               <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🚿 Bath</label>
               <input type="number" min="0" step="1" id="worker-rate-bathroom" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
             </div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
               <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🪵 Frame</label>
               <input type="number" min="0" step="1" id="worker-rate-frame" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
-            </div>
-            <div>
-              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🔩 Handle</label>
-              <input type="number" min="0" step="1" id="worker-rate-handle" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
-            </div>
-            <div>
-              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🔐 Lock</label>
-              <input type="number" min="0" step="1" id="worker-rate-lock" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
-            </div>
-            <div>
-              <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">🧲 Magnet</label>
-              <input type="number" min="0" step="1" id="worker-rate-magnet" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-black">
             </div>
           </div>
 
@@ -1808,7 +1794,7 @@
     // =========================================================================
     const TOTAL_FLOORS = 22;
     const QUICK_TAGS = ['Locked', 'Not Ready', 'Frame Issue', 'Material Pending'];
-    const DEFAULT_SUB_RATES = { main: 450, bedroom: 450, bathroom: 350, frame: 300, handle: 50, lock: 60, magnet: 40 };
+    const DEFAULT_SUB_RATES = { main: 600, bedroom: 600, bathroom: 500, frame: 300, handle: 0, lock: 0, magnet: 0 };
     const STEP_KEYS = ['door', 'frame', 'handle', 'lock', 'magnet'];
     const STEP_DEFS = [
       { key: 'door', icon: '🚪', label: 'Door Fixing', short: 'D', badgeCls: 'bg-emerald-100 text-emerald-800' },
@@ -2050,10 +2036,21 @@
       const fb = fallback || DEFAULT_SUB_RATES;
       const src = raw && typeof raw === 'object' ? raw : {};
       const out = {};
-      ['main', 'bedroom', 'bathroom', 'frame', 'handle', 'lock', 'magnet'].forEach(function(k) {
+      ['main', 'bedroom', 'bathroom', 'frame'].forEach(function(k) {
         const val = Number(src[k]);
         out[k] = Number.isFinite(val) && val >= 0 ? val : (Number(fb[k]) || 0);
       });
+      const legacyHwBonus = (Number(src.handle) > 0 ? Number(src.handle) : 0)
+        + (Number(src.lock) > 0 ? Number(src.lock) : 0)
+        + (Number(src.magnet) > 0 ? Number(src.magnet) : 0);
+      if (legacyHwBonus > 0) {
+        out.main += legacyHwBonus;
+        out.bedroom += legacyHwBonus;
+        out.bathroom += legacyHwBonus;
+      }
+      out.handle = 0;
+      out.lock = 0;
+      out.magnet = 0;
       return out;
     }
 
@@ -2142,6 +2139,7 @@
 
     function getSubStepRate(subId, doorType, stepKey, workDate) {
       if (!subId) return 0;
+      if (stepKey === 'handle' || stepKey === 'lock' || stepKey === 'magnet') return 0;
       const card = getSubRatesOnDate(subId, workDate);
       if (stepKey === 'door' || !stepKey) {
         return Number(card[doorType]) || 0;
@@ -2270,15 +2268,14 @@
       if (!r || (!Number(r.main) && !Number(r.bedroom) && !Number(r.bathroom))) {
         return Object.assign({}, DEFAULT_SUB_RATES);
       }
-      const miscSum = DEFAULT_SUB_RATES.handle + DEFAULT_SUB_RATES.lock + DEFAULT_SUB_RATES.magnet;
       return {
-        main: Math.max(0, (Number(r.main) || 0) - miscSum),
-        bedroom: Math.max(0, (Number(r.bedroom) || 0) - miscSum),
-        bathroom: Math.max(0, (Number(r.bathroom) || 0) - miscSum),
+        main: Math.max(0, Number(r.main) || 0),
+        bedroom: Math.max(0, Number(r.bedroom) || 0),
+        bathroom: Math.max(0, Number(r.bathroom) || 0),
         frame: DEFAULT_SUB_RATES.frame,
-        handle: DEFAULT_SUB_RATES.handle,
-        lock: DEFAULT_SUB_RATES.lock,
-        magnet: DEFAULT_SUB_RATES.magnet
+        handle: 0,
+        lock: 0,
+        magnet: 0
       };
     }
 
@@ -3909,7 +3906,8 @@
       if (stepsWrap) {
         stepsWrap.innerHTML = STEP_DEFS.map(function(def) {
           const stp = steps[def.key];
-          const stepRate = stp.subId ? getSubStepRate(stp.subId, door.type, def.key, stp.date) : 0;
+          const isHwStep = (def.key === 'handle' || def.key === 'lock' || def.key === 'magnet');
+          const stepRate = (!isHwStep && stp.subId) ? getSubStepRate(stp.subId, door.type, def.key, stp.date) : 0;
           const isStepDone = Boolean(stp.done);
           return `
             <div class="rounded-xl border ${isStepDone ? 'bg-white border-emerald-200' : 'bg-white/75 border-slate-200'} p-2.5 space-y-2">
@@ -3917,7 +3915,7 @@
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
                   <input type="checkbox" ${isStepDone ? 'checked' : ''} ${isLocked ? 'disabled' : ''} onchange="toggleDoorStepDone('${def.key}')" class="w-4 h-4 rounded accent-emerald-600">
                   <span class="text-xs font-extrabold text-slate-900 truncate">${def.icon} ${def.label}</span>
-                  ${stp.subId ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-black">${formatINR(stepRate)}</span>` : ''}
+                  ${stp.subId && !isHwStep ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-black">${formatINR(stepRate)}</span>` : ''}
                 </label>
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isStepDone ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${isStepDone ? 'Done' : 'Pending'}</span>
               </div>
@@ -5143,7 +5141,7 @@
       const hist = getSortedRateHistory(activeSub);
 
       titleEl.textContent = activeSub.name;
-      subEl.textContent = `Door M:${formatINR(activeRates.main)} B:${formatINR(activeRates.bedroom)} Bt:${formatINR(activeRates.bathroom)} • Fr:${formatINR(activeRates.frame)} • H:${formatINR(activeRates.handle)} L:${formatINR(activeRates.lock)} Mg:${formatINR(activeRates.magnet)}`;
+      subEl.textContent = `Door M:${formatINR(activeRates.main)} B:${formatINR(activeRates.bedroom)} Bt:${formatINR(activeRates.bathroom)} • Fr:${formatINR(activeRates.frame)} (H/L/Mg incl.)`;
 
       kpiWrap.innerHTML = `
         <div class="bg-teal-50/70 rounded-xl border border-teal-200 p-3">
@@ -5190,7 +5188,7 @@
                       ${rev.effectiveFrom ? ('Effective ' + escapeHtml(rev.effectiveFrom)) : 'Baseline / Starting Rates'}
                       ${isLatest ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] uppercase">Current</span>' : ''}
                     </div>
-                    <div class="font-semibold text-slate-600 mt-0.5">Door M:${formatINR(r.main)} B:${formatINR(r.bedroom)} Bt:${formatINR(r.bathroom)} • Frame:${formatINR(r.frame)} • H:${formatINR(r.handle)} L:${formatINR(r.lock)} Mg:${formatINR(r.magnet)}</div>
+                    <div class="font-semibold text-slate-600 mt-0.5">Door M:${formatINR(r.main)} B:${formatINR(r.bedroom)} Bt:${formatINR(r.bathroom)} • Frame:${formatINR(r.frame)} (H/L/Mg incl.)</div>
                   </div>
                   ${hist.length > 1 ? `<button type="button" onclick="deleteWorkerRateRevision(${escAttrJson(activeSub.id)}, ${escAttrJson(rev.id)})" class="text-rose-500 hover:text-rose-700 font-extrabold px-2 py-0.5 rounded bg-rose-50 shrink-0" title="Remove revision">✕</button>` : ''}
                 </div>
@@ -5298,7 +5296,7 @@
               <td class="py-2.5 px-3 font-semibold text-slate-700">${escapeHtml(item.door)}</td>
               <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md ${item.stepCls} text-[11px] font-extrabold">${escapeHtml(item.stepLabel)}</span> <span class="text-[10px] font-bold text-slate-400">${typeLabelMap[item.type] || ''}</span> ${item.verified ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-black">✓ Verified</span>' : '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">⏳ Pending</span>'}</td>
               <td class="py-2.5 px-3 text-slate-500 font-semibold">${escapeHtml(item.date || '—')}</td>
-              <td class="py-2.5 px-3 text-right font-black text-emerald-700">${formatINR(item.rate)}</td>
+              <td class="py-2.5 px-3 text-right font-black ${item.rate > 0 ? 'text-emerald-700' : 'text-slate-400'}">${item.rate > 0 ? formatINR(item.rate) : 'Incl.'}</td>
             </tr>
           `;
         }).join('');
@@ -5328,7 +5326,7 @@
       document.getElementById('worker-name-in').value = edit ? edit.name : '';
       document.getElementById('worker-phone-in').value = edit ? (edit.phone || '') : '';
       document.getElementById('worker-note-in').value = edit ? (edit.note || '') : '';
-      ['main', 'bedroom', 'bathroom', 'frame', 'handle', 'lock', 'magnet'].forEach(function(k) {
+      ['main', 'bedroom', 'bathroom', 'frame'].forEach(function(k) {
         const el = document.getElementById('worker-rate-' + k);
         if (el) el.value = rates[k] !== undefined ? rates[k] : DEFAULT_SUB_RATES[k];
       });
@@ -5361,9 +5359,9 @@
         bedroom: Number(document.getElementById('worker-rate-bedroom').value),
         bathroom: Number(document.getElementById('worker-rate-bathroom').value),
         frame: Number(document.getElementById('worker-rate-frame').value),
-        handle: Number(document.getElementById('worker-rate-handle').value),
-        lock: Number(document.getElementById('worker-rate-lock').value),
-        magnet: Number(document.getElementById('worker-rate-magnet').value)
+        handle: 0,
+        lock: 0,
+        magnet: 0
       }, DEFAULT_SUB_RATES);
 
       if (id) {
@@ -5760,7 +5758,7 @@
       ctx.fillStyle = '#334155';
       ctx.font = '800 15px Inter, sans-serif';
       const curRates = getSubRatesOnDate(sub.id, '');
-      const rateStr = `${T.ratesTitle}: M ₹${curRates.main} • B ₹${curRates.bedroom} • Bt ₹${curRates.bathroom} • Fr ₹${curRates.frame} • H/L/Mg ₹${curRates.handle}/${curRates.lock}/${curRates.magnet}`;
+      const rateStr = `${T.ratesTitle}: M ₹${curRates.main} • B ₹${curRates.bedroom} • Bt ₹${curRates.bathroom} • Fr ₹${curRates.frame} (H/L/Mg incl.)`;
       ctx.fillText(rateStr, 66, y + 29, W - 260);
 
       ctx.textAlign = 'right';
