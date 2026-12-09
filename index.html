@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-10-02" />
+  <meta name="app-build" content="2026-12-10-03" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1216,6 +1216,7 @@
               if (!sub) {
                 sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(ANDHERI_VAPID_PUBLIC_KEY) });
               }
+              if (sub && sub.endpoint) window._andheriPushEndpoint = sub.endpoint;
               if (sub && navigator.onLine && SHEET_WEB_APP_URL) {
                 fetch(SHEET_WEB_APP_URL, {
                   method: 'POST',
@@ -1797,14 +1798,8 @@
             return true;
           }
 
-          const prevPaymentsCount = Array.isArray(state.payments) ? state.payments.length : 0;
-          const nextPaymentsCount = Array.isArray(normalizedIncoming.payments) ? normalizedIncoming.payments.length : 0;
-          if (_hasAndheriBaseline && silent) {
-            if (incomingDone !== currentDone) {
-              showAndheriOSNotification('Andheri Doors Updated', `${incomingDone} doors marked done.`, 'andheri-doors-sync');
-            } else if (nextPaymentsCount > prevPaymentsCount) {
-              showAndheriOSNotification('Andheri Payment Logged', 'A subcontractor payout was recorded.', 'andheri-pay-sync');
-            }
+          if (_hasAndheriBaseline && silent && incomingDone !== currentDone) {
+            showAndheriOSNotification('Andheri Doors Updated', `${incomingDone} doors complete.`, 'andheri-doors-sync');
           }
           _hasAndheriBaseline = true;
           _lastAndheriSnap = nextSnap;
@@ -1833,7 +1828,7 @@
       setSyncStatus('syncing');
       recordTwoStageBackup(state);
       const snapshotJson = JSON.stringify(state);
-      const bodyStr = JSON.stringify({ state: state });
+      const bodyStr = JSON.stringify({ state: state, senderEndpoint: window._andheriPushEndpoint || '' });
 
       let serverRejected = false;
       try {

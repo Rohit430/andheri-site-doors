@@ -20,6 +20,7 @@ var CACHE_TTL_SEC = 21600; // 6 hours
 var CACHE_CHUNK_CHARS = 30000; // Safe even for 100% 3-byte Hindi UTF-8 strings (< 90KB)
 var PUSH_RELAY_URL = 'https://vish-push-relay.vish-contractors.workers.dev';
 var PUSH_RELAY_SECRET = 'ww20NDHy_7HO7yi9sBeZT_h-1hKAhKCv';
+var SITELEDGER_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyaJ8GYSz9qPIpR4G_f0-h5ig6JfO4DdghQFkpuzGkgzaRd6pfd_fZbOvCUw8Y15Gx0/exec';
 var NTFY_TOPIC = '';
 
 function doGet(e) {
@@ -149,8 +150,10 @@ function doPost(e) {
     if (!state || !state.floors) {
       return sendOutput(e, { status: 'error', message: 'Missing Andheri floors state' });
     }
+    var senderEp = (payload && payload.senderEndpoint) ? String(payload.senderEndpoint) : '';
     var jsonStr = JSON.stringify(state);
     pushInfo = commitWithTwoStageBackup(ss, state, jsonStr);
+    if (pushInfo) pushInfo.senderEndpoint = senderEp;
   } catch (err) {
     return sendOutput(e, { status: 'error', message: err.toString() });
   } finally {
@@ -159,10 +162,12 @@ function doPost(e) {
 
   if (pushInfo) {
     try {
+      // Only ping other subscribed Andheri devices on door updates (never self-echo payment back to payer)
       if (pushInfo.nDone !== pushInfo.pDone) {
-        dispatchAndheriPush(ss, 'Doors Progress Updated', pushInfo.nDone + ' doors now marked complete across 22 floors.', 'andheri-doors');
-      } else if (pushInfo.nPay > pushInfo.pPay && pushInfo.lastPayAmount > 0) {
-        dispatchAndheriPush(ss, 'Subcontractor Payment: ₹' + pushInfo.lastPayAmount, 'New payout recorded in Andheri Doors.', 'andheri-pay');
+        dispatchAndheriPush(ss, 'Doors Progress Updated', pushInfo.nDone + ' / 652 doors complete.', 'andheri-doors', pushInfo.senderEndpoint);
+      }
+      if ((pushInfo.newPayments && pushInfo.newPayments.length > 0) || pushInfo.doneDelta !== 0) {
+        notifySiteLedgerFromAndheri_(pushInfo);
       }
     } catch (_) {}
   }
@@ -201,10 +206,35 @@ function commitWithTwoStageBackup(ss, state, newJsonStr) {
   if (currentRaw && currentParsed && currentRaw !== newJsonStr) {
     var pDone = countDoorsFromState(currentParsed).done;
     var nDone = countDoorsFromState(state).done;
-    var pPay = Array.isArray(currentParsed.payments) ? currentParsed.payments.length : 0;
-    var nPay = Array.isArray(state.payments) ? state.payments.length : 0;
-    var lastAmt = (nPay > 0 && state.payments[nPay - 1]) ? (Number(state.payments[nPay - 1].amount) || 0) : 0;
-    return { pDone: pDone, nDone: nDone, pPay: pPay, nPay: nPay, lastPayAmount: lastAmt };
+    var prevPays = Array.isArray(currentParsed.payments) ? currentParsed.payments : [];
+    var nextPays = Array.isArray(state.payments) ? state.payments : [];
+    var seenPayIds = {};
+    prevPays.forEach(function(p) { if (p && p.id) seenPayIds[String(p.id)] = true; });
+    var subNameMap = {};
+    (Array.isArray(state.subcontractors) ? state.subcontractors : []).forEach(function(s) {
+      if (s && s.id) subNameMap[String(s.id)] = s.name || s.id;
+    });
+    var newPayments = [];
+    nextPays.forEach(function(p) {
+      if (p && p.id && !seenPayIds[String(p.id)]) {
+        newPayments.push({
+          id: String(p.id),
+          subcontractorId: String(p.subcontractorId || ''),
+          subName: subNameMap[String(p.subcontractorId || '')] || 'Subcontractor',
+          amount: Number(p.amount) || 0,
+          date: String(p.date || ''),
+          note: String(p.note || '')
+        });
+      }
+    });
+    return {
+      pDone: pDone,
+      nDone: nDone,
+      doneDelta: nDone - pDone,
+      pPay: prevPays.length,
+      nPay: nextPays.length,
+      newPayments: newPayments
+    };
   }
   return null;
 }
@@ -477,7 +507,7 @@ function saveAndheriPushSub(ss, body) {
   return { status: 'ok', saved: true };
 }
 
-function dispatchAndheriPush(ss, title, body, tag) {
+function dispatchAndheriPush(ss, title, body, tag, excludeEndpoint) {
   var props = PropertiesService.getScriptProperties();
   var relayUrl = String(props.getProperty('PUSH_RELAY_URL') || PUSH_RELAY_URL || '').trim();
   var relaySecret = String(props.getProperty('PUSH_RELAY_SECRET') || PUSH_RELAY_SECRET || '').trim();
@@ -497,7 +527,11 @@ function dispatchAndheriPush(ss, title, body, tag) {
   if (!sheet || sheet.getLastRow() <= 1) return { ok: true, totalSubs: 0, sent: 0 };
   var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
   var subs = [];
-  rows.forEach(function(r) { if (r[3]) { try { subs.push(JSON.parse(r[3])); } catch (_) {} } });
+  rows.forEach(function(r) {
+    if (!r[3]) return;
+    if (excludeEndpoint && String(r[0] || '') === String(excludeEndpoint)) return;
+    try { subs.push(JSON.parse(r[3])); } catch (_) {}
+  });
   if (subs.length === 0) return { ok: true, totalSubs: 0, sent: 0 };
   try {
     var resp = UrlFetchApp.fetch(relayUrl, {
@@ -518,6 +552,27 @@ function dispatchAndheriPush(ss, title, body, tag) {
   } catch (err) {
     return { ok: false, totalSubs: subs.length, error: String(err) };
   }
+}
+
+function notifySiteLedgerFromAndheri_(pushInfo) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var slUrl = String(props.getProperty('SITELEDGER_EXEC_URL') || SITELEDGER_EXEC_URL || '').trim();
+    var secret = String(props.getProperty('PUSH_RELAY_SECRET') || PUSH_RELAY_SECRET || '').trim();
+    if (!slUrl) return;
+    UrlFetchApp.fetch(slUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        action: 'andheriEvent',
+        secret: secret,
+        newPayments: pushInfo.newPayments || [],
+        doneDelta: Number(pushInfo.doneDelta) || 0,
+        nDone: Number(pushInfo.nDone) || 0
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (_) {}
 }
 
 function sendAllAndheriSamples(ss) {
