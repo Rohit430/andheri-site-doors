@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-10-01" />
+  <meta name="app-build" content="2026-12-10-02" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -271,8 +271,8 @@
           </div>
 
           <!-- Bottom Hint -->
-          <div class="absolute bottom-3 left-3 right-3 sm:right-auto z-10 bg-white/95 backdrop-blur-xs border border-slate-200 px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 shadow-xs pointer-events-none">
-            Tap any Flat to reveal its doors • Drag to rotate • Pinch/Scroll to zoom
+          <div class="absolute bottom-3 left-3 right-3 sm:right-auto z-10 bg-white/95 backdrop-blur-xs border border-slate-200 px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 shadow-xs pointer-events-none">
+            Tap Flat • Drag to rotate
           </div>
         </div>
       </section>
@@ -369,15 +369,16 @@
           </div>
 
           <!-- Right: Selected Day Ledger Details -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs flex flex-col space-y-4">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs flex flex-col space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <div>
-                <div class="text-[10px] font-extrabold uppercase text-indigo-600">Daily Activity &amp; Payment Ledger</div>
+                <div class="text-[10px] font-extrabold uppercase text-indigo-600">Daily Log</div>
                 <h3 id="cal-day-title" class="text-base md:text-lg font-black text-slate-900">Select a Date</h3>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="openPaymentModalForDate(selectedCalendarDate)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold active:scale-95">+ Give ₹</button>
-                <span id="cal-day-badge" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-black">0 Doors</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openDailyWorkModal(selectedCalendarDate, '')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs active:scale-95">+ Log Work</button>
+                <button type="button" onclick="openPaymentModalForDate(selectedCalendarDate)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold active:scale-95">+ Give ₹</button>
+                <span id="cal-day-badge" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-black">0</span>
               </div>
             </div>
 
@@ -385,26 +386,26 @@
             <div id="cal-day-kpis" class="grid grid-cols-3 gap-2"></div>
 
             <!-- By Contractor Breakdown -->
-            <div class="space-y-2">
-              <div class="text-[11px] font-extrabold uppercase text-slate-400">Work by Contractor</div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase text-slate-400">Contractors</div>
               <div id="cal-day-contractors" class="space-y-2"></div>
             </div>
 
             <!-- In-House Labor Cost from Hajiri -->
-            <div class="space-y-2">
-              <div class="text-[11px] font-extrabold uppercase text-slate-400">In-House Labor Cost (From Hajiri)</div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase text-slate-400">Hajiri Cost</div>
               <div id="cal-day-hajiri" class="space-y-1.5"></div>
             </div>
 
             <!-- Payments Given on This Day -->
-            <div class="space-y-2">
-              <div class="text-[11px] font-extrabold uppercase text-slate-400">Payment History on This Day</div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase text-slate-400">Payments</div>
               <div id="cal-day-payments" class="space-y-1.5"></div>
             </div>
 
             <!-- Doors Completed on This Day -->
-            <div class="space-y-2 flex-1 min-h-0 flex flex-col">
-              <div class="text-[11px] font-extrabold uppercase text-slate-400">Doors Completed on This Day</div>
+            <div class="space-y-1.5 flex-1 min-h-0 flex flex-col">
+              <div class="text-[11px] font-extrabold uppercase text-slate-400">Work Items</div>
               <div id="cal-day-doors" class="flex-1 max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
             </div>
           </div>
@@ -420,10 +421,10 @@
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="text-base sm:text-lg font-black tracking-tight">Andheri Dashboard</h2>
-                <span id="kpi-jodi" class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-[10px] font-extrabold">8 Jodi Floors</span>
+                <h2 class="text-base sm:text-lg font-black tracking-tight">Andheri Doors</h2>
+                <span id="kpi-jodi" class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-[10px] font-extrabold">8 Jodi</span>
               </div>
-              <p class="text-xs text-slate-300 mt-0.5"><span id="kpi-total">652</span> total doors &bull; Floors 1–22</p>
+              <p class="text-xs text-slate-300 mt-0.5"><span id="kpi-total">652</span> Doors &bull; F1–22</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <!-- Minimized Floor Filter Dropdown -->
@@ -530,30 +531,30 @@
       <section id="tab-workers" class="tab-section hidden space-y-3 md:space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5 items-stretch md:min-h-[calc(100vh-110px)]">
           <!-- Left: Subcontractors List -->
-          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs flex flex-col space-y-3">
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs flex flex-col space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-sm md:text-lg font-black text-slate-900">Subcontractors</h2>
-              <div class="flex items-center gap-1.5">
-                <button onclick="openSettingsModal()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold active:scale-95">🛡️ Backups</button>
-                <button onclick="openWorkerModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95">+ Worker</button>
-              </div>
+              <button onclick="openWorkerModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95">+ Worker</button>
             </div>
             <div id="workers-list" class="space-y-2.5 overflow-y-auto"></div>
           </div>
 
           <!-- Right: Payment Summary, Advances & Filterable Work Table -->
-          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs flex flex-col space-y-4">
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs flex flex-col space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 id="worker-log-title" class="text-base md:text-xl font-black text-slate-900">Subcontractor Ledger</h3>
-                <p id="worker-log-sub" class="text-xs md:text-sm font-semibold text-slate-500">Select a subcontractor to view payment &amp; completed doors</p>
+                <p id="worker-log-sub" class="text-xs md:text-sm font-semibold text-slate-500">Work &amp; Payouts</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="openExportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openDailyWorkModal('', selectedWorkerId)" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95">
+                  + Log Work
+                </button>
+                <button onclick="openExportModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95">
                   📤 Export Image
                 </button>
-                <button onclick="openPaymentModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95">
-                  + Give Payment
+                <button onclick="openPaymentModal()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-extrabold shadow-xs active:scale-95">
+                  + Pay
                 </button>
               </div>
             </div>
@@ -582,12 +583,12 @@
             <!-- Monthly & Floorwise Filters + Completed Work Table -->
             <div class="flex-1 flex flex-col min-h-0 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs md:text-sm font-black uppercase text-slate-500">Completed Work History</div>
+                <div class="text-xs md:text-sm font-black uppercase text-slate-500">Work Log</div>
                 <div class="flex flex-wrap items-center gap-2">
                   <select id="worker-filter-step" onchange="workerFilterStep = this.value; renderWorkersTab();" class="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs md:text-sm font-extrabold text-slate-800">
-                    <option value="all">All Work Steps</option>
-                    <option value="door">🚪 Door Fixing</option>
-                    <option value="frame">🪵 Door Frame</option>
+                    <option value="all">All Steps</option>
+                    <option value="door">🚪 Door</option>
+                    <option value="frame">🪵 Frame</option>
                     <option value="handle">🔩 Handle</option>
                     <option value="lock">🔐 Lock</option>
                     <option value="magnet">🧲 Magnet</option>
@@ -999,6 +1000,111 @@
     </div>
   </div>
 
+  <!-- ==================== LOG DAILY WORK MODAL (DATE-WISE SUB WORK) ==================== -->
+  <div id="daily-work-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4" onclick="closeDailyWorkModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
+        <div>
+          <h3 class="text-base font-black text-slate-900">📝 Log Daily Work</h3>
+          <p class="text-[11px] font-semibold text-slate-500">Record Door, Frame, Handle, Lock or Magnet by date</p>
+        </div>
+        <button type="button" onclick="closeDailyWorkModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Date</label>
+            <input type="date" id="dw-date" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-900">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Subcontractor</label>
+            <select id="dw-sub" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Floor</label>
+            <select id="dw-floor" onchange="refreshDailyWorkUnits()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-900"></select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Flat / Room</label>
+            <select id="dw-unit" onchange="refreshDailyWorkDoors()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"></select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold uppercase text-slate-500 block mb-1.5">What Work Was Done?</label>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+              <input type="checkbox" id="dw-step-door" class="w-3.5 h-3.5 rounded text-emerald-600"><span>🚪 Door</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+              <input type="checkbox" id="dw-step-frame" class="w-3.5 h-3.5 rounded text-amber-600"><span>🪵 Frame</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+              <input type="checkbox" id="dw-step-handle" class="w-3.5 h-3.5 rounded text-sky-600"><span>🔩 Handle</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+              <input type="checkbox" id="dw-step-lock" class="w-3.5 h-3.5 rounded text-violet-600"><span>🔐 Lock</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold cursor-pointer">
+              <input type="checkbox" id="dw-step-magnet" class="w-3.5 h-3.5 rounded text-pink-600"><span>🧲 Magnet</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase text-slate-500">Select Doors in Flat</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleAllDailyWorkDoors(true)" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">All</button>
+              <button type="button" onclick="toggleAllDailyWorkDoors(false)" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-extrabold">None</button>
+            </div>
+          </div>
+          <div id="dw-doors-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeDailyWorkModal()" class="flex-1 h-11 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">Cancel</button>
+        <button type="button" onclick="saveDailyWork()" class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs active:scale-95">Save Work</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VISUAL UNVERIFIED CHECKLIST PNG MODAL ==================== -->
+  <div id="checklist-modal" class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4" onclick="closeChecklistModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
+        <div>
+          <h3 class="text-base font-black text-slate-900">📋 Unverified Check Sheet</h3>
+          <p id="checklist-modal-sub" class="text-xs text-slate-500">Visual floor checklist for Dad</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" id="chk-lang-en" onclick="setChecklistLang('en')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-xs">English</button>
+            <button type="button" id="chk-lang-hi" onclick="setChecklistLang('hi')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-700">हिंदी</button>
+          </div>
+          <button type="button" onclick="closeChecklistModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+        </div>
+      </div>
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] font-extrabold uppercase text-slate-500">Worker:</span>
+        <select id="chk-sub-filter" onchange="renderUnverifiedChecklistImage()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800">
+          <option value="all">All Workers</option>
+        </select>
+      </div>
+      <div class="p-4 overflow-y-auto bg-slate-100/80 flex-1 flex items-center justify-center">
+        <img id="checklist-preview-img" alt="Unverified Visual Checklist" class="max-w-full h-auto rounded-2xl shadow-lg border border-slate-200 bg-white" />
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="downloadChecklistImage()" class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs active:scale-95">
+          ⬇️ Download PNG
+        </button>
+        <button type="button" onclick="shareChecklistImage()" class="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs active:scale-95">
+          📲 Share / Send
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== iOS INSTALL INSTRUCTIONS MODAL ==================== -->
   <div id="ios-install-modal" class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="closeIosInstallModal()">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-slide-up" onclick="event.stopPropagation()">
@@ -1335,13 +1441,10 @@
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Labor Cost vs Doors (Live from Hajiri)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Select which Hajiri workers work at Andheri to track true in-house cost per door</p>
-          </div>
+          <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Cost (Hajiri)</h3>
           <div class="flex items-center gap-1.5">
             ${activeSet ? `<button onclick="resetAndheriHajiriWorkers()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">Include All</button>` : ''}
-            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">🔄 Sync Hajiri</button>
+            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">🔄 Sync</button>
           </div>
         </div>
 
@@ -2822,12 +2925,12 @@
 
       if (targetKey === 'lobby') {
         resetBtn.classList.add('hidden');
-        label.textContent = 'Full Floor View — Tap any Flat to Zoom or Tap any Door';
+        label.textContent = `Floor ${activeFloor}`;
       } else {
         resetBtn.classList.remove('hidden');
         const activeUnit = getFloorUnits(activeFloor).find(function(u) { return u.unitKey === targetKey; });
         const flatDisplay = activeUnit ? activeUnit.title : `Flat ${activeFloor}0${targetKey}`;
-        label.textContent = `Zoomed into ${flatDisplay} — Tap a Door to Edit`;
+        label.textContent = flatDisplay;
       }
       renderWalkTab();
     }
@@ -4239,9 +4342,12 @@
           pendBar.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base leading-none">⏳</span>
-              <span class="text-xs md:text-sm font-black text-amber-900">Pending Dad Check: ${allUnv} Unverified Door${allUnv === 1 ? '' : 's'}</span>
+              <span class="text-xs md:text-sm font-black text-amber-900">Pending Dad Check: ${allUnv} Door${allUnv === 1 ? '' : 's'}</span>
             </div>
-            <span class="px-3 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold shrink-0">Inspect Unverified →</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="event.stopPropagation(); openChecklistModal();" class="px-3 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-50 text-xs font-extrabold">📋 Checklist PNG</button>
+              <span class="px-3 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold">Inspect →</span>
+            </div>
           `;
         } else {
           pendBar.className = 'hidden';
@@ -4370,10 +4476,7 @@
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs md:text-base font-black uppercase text-slate-500">⚠️ Pending Snags (${allSnags.length} Flats)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Flats flagged with tags or remarks across selected floors — tap any card to open</p>
-          </div>
+          <h3 class="text-xs md:text-base font-black uppercase text-slate-500">⚠️ Snags (${allSnags.length})</h3>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${pills.map(function(p) {
@@ -4779,7 +4882,7 @@
       const subKeys = Object.keys(selInfo.bySub);
       const subWrap = document.getElementById('cal-day-contractors');
       if (subKeys.length === 0) {
-        subWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">No doors recorded on this date.</div>';
+        subWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 py-1.5 text-center">No work logged</div>';
       } else {
         subWrap.innerHTML = subKeys.map(function(sk) {
           const row = selInfo.bySub[sk];
@@ -4815,7 +4918,7 @@
 
       const payWrap = document.getElementById('cal-day-payments');
       if (selInfo.payments.length === 0) {
-        payWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">No payments given on this date.</div>';
+        payWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 py-1.5 text-center">No payouts</div>';
       } else {
         payWrap.innerHTML = selInfo.payments.map(function(p) {
           const subObj = state.subcontractors.find(function(s) { return s.id === p.subcontractorId; });
@@ -4838,11 +4941,11 @@
 
       const doorsWrap = document.getElementById('cal-day-doors');
       if (selInfo.doors.length === 0) {
-        doorsWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 p-6 text-center">No completed doors logged for this date.</div>';
+        doorsWrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 p-4 text-center">No work logged for this date.</div>';
       } else {
         doorsWrap.innerHTML = selInfo.doors.map(function(d) {
           const subObj = state.subcontractors.find(function(s) { return s.id === d.subcontractorId; });
-          const name = subObj ? subObj.name : 'Unassigned';
+          const name = subObj ? subObj.name : 'In-House';
           const c = subObj ? (getSubcontractorColor(subObj.id) || '#10b981') : '#94a3b8';
           return `
             <div onclick="selectFloor(${d.floor}); switchTab('walk'); openDoorDrawer(${d.floor}, ${escAttrJson(d.unitKey)}, ${d.doorIdx});" class="cursor-pointer px-3 py-2 hover:bg-slate-50 flex items-center justify-between gap-2 text-xs">
@@ -4854,12 +4957,131 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] font-bold text-slate-500">${escapeHtml(name.split(' ')[0])}</span>
-                <span class="font-black text-emerald-700">${formatINR(d.rate)}</span>
+                <span class="font-black ${d.rate > 0 ? 'text-emerald-700' : 'text-slate-400'}">${d.rate > 0 ? formatINR(d.rate) : 'Incl.'}</span>
               </div>
             </div>
           `;
         }).join('');
       }
+    }
+
+    // =========================================================================
+    // 11B. LOG DAILY WORK MODAL (DATE-WISE SUB WORK INCLUDING HARDWARE/FRAMES)
+    // =========================================================================
+    function openDailyWorkModal(prefillDate, prefillSubId) {
+      const dateIn = document.getElementById('dw-date');
+      const subSel = document.getElementById('dw-sub');
+      const floorSel = document.getElementById('dw-floor');
+      if (dateIn) dateIn.value = prefillDate || selectedCalendarDate || todayISO();
+      if (subSel) {
+        subSel.innerHTML = '<option value="">— In-House / Unassigned —</option>' +
+          state.subcontractors.map(function(s) {
+            return `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`;
+          }).join('');
+        subSel.value = prefillSubId || selectedWorkerId || (state.subcontractors[0] && state.subcontractors[0].id) || '';
+      }
+      if (floorSel) {
+        let opts = '';
+        for (let f = 1; f <= TOTAL_FLOORS; f++) {
+          opts += `<option value="${f}">Floor ${f}</option>`;
+        }
+        floorSel.innerHTML = opts;
+        floorSel.value = String(activeFloor || 1);
+      }
+      ['door', 'frame', 'handle', 'lock', 'magnet'].forEach(function(sk) {
+        const cb = document.getElementById('dw-step-' + sk);
+        if (cb) cb.checked = (sk === 'door');
+      });
+      refreshDailyWorkUnits();
+      document.getElementById('daily-work-modal').classList.remove('hidden');
+    }
+
+    function closeDailyWorkModal() {
+      document.getElementById('daily-work-modal').classList.add('hidden');
+    }
+
+    function refreshDailyWorkUnits() {
+      const f = Number(document.getElementById('dw-floor')?.value || 1);
+      const unitSel = document.getElementById('dw-unit');
+      if (!unitSel) return;
+      const units = getFloorUnits(f);
+      unitSel.innerHTML = units.map(function(u) {
+        const st = getUnitStats(u);
+        return `<option value="${escapeHtml(u.unitKey)}">${escapeHtml(u.title)} (${st.done}/${st.total})</option>`;
+      }).join('');
+      refreshDailyWorkDoors();
+    }
+
+    function refreshDailyWorkDoors() {
+      const f = Number(document.getElementById('dw-floor')?.value || 1);
+      const unitKey = document.getElementById('dw-unit')?.value || '1';
+      const wrap = document.getElementById('dw-doors-list');
+      if (!wrap) return;
+      const units = getFloorUnits(f);
+      const u = units.find(function(x) { return x.unitKey === unitKey; }) || units[0];
+      if (!u) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = u.doors.map(function(d, idx) {
+        const done = isDoorDone(d);
+        const ver = isDoorVerified(d);
+        const badge = ver ? '<span class="text-[10px] font-black text-teal-700">✓ Ver</span>' : (done ? '<span class="text-[10px] font-black text-emerald-700">Done</span>' : '<span class="text-[10px] font-bold text-slate-400">Pend</span>');
+        return `
+          <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-extrabold text-slate-800">
+            <span class="inline-flex items-center gap-1.5 min-w-0">
+              <input type="checkbox" class="dw-door-cb w-4 h-4 rounded accent-indigo-600" value="${idx}" checked>
+              <span class="truncate">${escapeHtml(u.doorLabels[idx] || d.label)}</span>
+            </span>
+            ${badge}
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleAllDailyWorkDoors(flag) {
+      document.querySelectorAll('.dw-door-cb').forEach(function(cb) { cb.checked = Boolean(flag); });
+    }
+
+    function saveDailyWork() {
+      const f = Number(document.getElementById('dw-floor')?.value || 1);
+      if (isFloorLockedGuard(f)) return;
+      const workDate = document.getElementById('dw-date')?.value || todayISO();
+      const subId = document.getElementById('dw-sub')?.value || '';
+      const unitKey = document.getElementById('dw-unit')?.value || '1';
+      const chosenSteps = STEP_KEYS.filter(function(sk) { return Boolean(document.getElementById('dw-step-' + sk)?.checked); });
+      if (chosenSteps.length === 0) { showToast('Select at least 1 work step'); return; }
+      const doorIdxList = Array.from(document.querySelectorAll('.dw-door-cb:checked')).map(function(cb) { return Number(cb.value); });
+      if (doorIdxList.length === 0) { showToast('Select at least 1 door'); return; }
+
+      const units = getFloorUnits(f);
+      const u = units.find(function(x) { return x.unitKey === unitKey; }) || units[0];
+      if (!u) return;
+
+      const hasVerified = doorIdxList.some(function(i) { return isDoorVerified(u.doors[i]); });
+      if (hasVerified && !window.confirm('Selected door(s) are already ✓ Verified. Unverify them to record this update?')) {
+        return;
+      }
+
+      let countSaved = 0;
+      doorIdxList.forEach(function(idx) {
+        const d = u.doors[idx];
+        if (!d) return;
+        if (isDoorVerified(d)) { d.verified = false; d.verifiedDate = ''; }
+        const st = getDoorSteps(d);
+        chosenSteps.forEach(function(sk) {
+          st[sk].done = true;
+          st[sk].subId = subId;
+          st[sk].date = workDate;
+          if (sk === 'frame') d.frameNeeded = true;
+          countSaved++;
+        });
+        syncDoorLegacyMirrors(d);
+      });
+
+      selectedCalendarDate = workDate;
+      if (subId) selectedWorkerId = subId;
+      saveState();
+      closeDailyWorkModal();
+      refreshAll();
+      showToast(`Logged ${countSaved} item${countSaved === 1 ? '' : 's'} for ${workDate}`);
     }
 
     // =========================================================================
@@ -5924,34 +6146,393 @@
       document.getElementById('export-preview-img').src = lastExportDataUrl;
     }
 
-    function downloadExportImage() {
-      if (!lastExportDataUrl) return;
+    function downloadPngDataUrl(dataUrl, fileName) {
+      if (!dataUrl) return;
       const a = document.createElement('a');
-      a.href = lastExportDataUrl;
-      a.download = lastExportFileName;
+      a.href = dataUrl;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       showToast('Image downloaded');
     }
 
-    async function shareExportImage() {
-      if (!lastExportDataUrl) return;
+    async function sharePngDataUrl(dataUrl, fileName) {
+      if (!dataUrl) return;
       try {
-        const res = await fetch(lastExportDataUrl);
+        const res = await fetch(dataUrl);
         const blob = await res.blob();
-        const file = new File([blob], lastExportFileName, { type: 'image/png' });
+        const file = new File([blob], fileName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: lastExportFileName
-          });
+          await navigator.share({ files: [file], title: fileName });
           return;
         }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
-      downloadExportImage();
+      downloadPngDataUrl(dataUrl, fileName);
+    }
+
+    function downloadExportImage() {
+      downloadPngDataUrl(lastExportDataUrl, lastExportFileName);
+    }
+
+    async function shareExportImage() {
+      await sharePngDataUrl(lastExportDataUrl, lastExportFileName);
+    }
+
+    // =========================================================================
+    // 12C. VISUAL UNVERIFIED CHECKLIST PNG (FOR DAD'S SITE CHECK / HINDI & EN)
+    // =========================================================================
+    let checklistLang = 'en';
+    let lastChecklistDataUrl = '';
+    let lastChecklistFileName = 'checklist.png';
+
+    function openChecklistModal() {
+      const subSel = document.getElementById('chk-sub-filter');
+      if (subSel) {
+        const curVal = subSel.value || 'all';
+        subSel.innerHTML = '<option value="all">All Workers</option>' +
+          state.subcontractors.map(function(s) {
+            return `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`;
+          }).join('');
+        subSel.value = Array.from(subSel.options).some(function(o) { return o.value === curVal; }) ? curVal : 'all';
+      }
+      setChecklistLang(checklistLang);
+      document.getElementById('checklist-modal').classList.remove('hidden');
+    }
+
+    function closeChecklistModal() {
+      document.getElementById('checklist-modal').classList.add('hidden');
+    }
+
+    function setChecklistLang(lang) {
+      checklistLang = lang === 'hi' ? 'hi' : 'en';
+      const onCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-xs';
+      const offCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-700';
+      const bEn = document.getElementById('chk-lang-en');
+      const bHi = document.getElementById('chk-lang-hi');
+      if (bEn) bEn.className = checklistLang === 'en' ? onCls : offCls;
+      if (bHi) bHi.className = checklistLang === 'hi' ? onCls : offCls;
+      renderUnverifiedChecklistImage();
+    }
+
+    function getUnverifiedDoorTypeShort(type, label, isHi) {
+      if (type === 'main') return isHi ? '🏠 मेन' : '🏠 Main';
+      const numMatch = String(label || '').match(/(\d+)/);
+      const numStr = numMatch ? (' ' + numMatch[1]) : '';
+      if (type === 'bedroom') return (isHi ? '🛏 बेड' : '🛏 Bed') + numStr;
+      return (isHi ? '🚿 बाथ' : '🚿 Bath') + numStr;
+    }
+
+    function renderUnverifiedChecklistImage() {
+      const img = document.getElementById('checklist-preview-img');
+      if (!img) return;
+      const isHi = checklistLang === 'hi';
+      const subFilter = document.getElementById('chk-sub-filter')?.value || 'all';
+      const T = isHi ? {
+        title: '⏳ चेक लिस्ट • बाकी काम',
+        sub: 'वेरिफ़ाई के लिए फ्लोर-वार विज़ुअल लिस्ट',
+        floorWord: 'मंज़िल',
+        doorsWord: 'दरवाज़े',
+        doorLbl: 'दरवाज़ा',
+        frameLbl: 'चौखट',
+        handleLbl: 'हैंडल',
+        lockLbl: 'ताला',
+        magLbl: 'मैगनेट',
+        emptyTxt: 'कोई भी अनवेरिफाइड काम बाकी नहीं है ✓',
+        footer: 'Andheri Doors • ☐ देखकर टिक करें'
+      } : {
+        title: '⏳ CHECK LIST • UNVERIFIED',
+        sub: 'Visual floor-by-floor verification list',
+        floorWord: 'FLOOR',
+        doorsWord: 'Doors',
+        doorLbl: 'Door',
+        frameLbl: 'Frame',
+        handleLbl: 'Handle',
+        lockLbl: 'Lock',
+        magLbl: 'Magnet',
+        emptyTxt: 'All work verified ✓ Nothing pending check',
+        footer: 'Andheri Doors • Check ☐ door-by-door'
+      };
+
+      const floorCards = [];
+      let totalUnvDoors = 0;
+      const activeSubIds = new Set();
+
+      for (let f = 1; f <= TOTAL_FLOORS; f++) {
+        const flatBoxes = [];
+        getFloorUnits(f).forEach(function(u) {
+          const items = [];
+          u.doors.forEach(function(d, idx) {
+            if (!isDoorUnverifiedCheckItem(d)) return;
+            const steps = getDoorSteps(d);
+            const matchSub = subFilter === 'all' || STEP_KEYS.some(function(sk) {
+              return steps[sk] && steps[sk].done && steps[sk].subId === subFilter;
+            });
+            if (!matchSub) return;
+            const primarySub = steps.door.subId || (STEP_KEYS.map(function(sk) { return steps[sk] && steps[sk].done ? steps[sk].subId : ''; }).filter(Boolean)[0]) || '';
+            if (primarySub) activeSubIds.add(primarySub);
+            const doneIcons = [];
+            if (steps.door.done) doneIcons.push({ icon: '🚪', bg: '#d1fae5', col: '#065f46' });
+            if (steps.frame.done && steps.frame.subId && !isInHouseSubId(steps.frame.subId)) doneIcons.push({ icon: '🪵', bg: '#fef3c7', col: '#92400e' });
+            if (steps.handle.done) doneIcons.push({ icon: '🔩', bg: '#e0f2fe', col: '#075985' });
+            if (steps.lock.done) doneIcons.push({ icon: '🔐', bg: '#ede9fe', col: '#5b21b6' });
+            if (steps.magnet.done) doneIcons.push({ icon: '🧲', bg: '#fce7f3', col: '#9d174d' });
+            items.push({
+              doorTxt: getUnverifiedDoorTypeShort(d.type, u.doorLabels[idx] || d.label, isHi),
+              subColor: getSubcontractorColor(primarySub) || '#f59e0b',
+              subInit: getSubcontractorInitials(primarySub) || '',
+              doneIcons: doneIcons
+            });
+            totalUnvDoors++;
+          });
+          if (items.length > 0) {
+            flatBoxes.push({ flatTitle: u.shortTitle, items: items });
+          }
+        });
+        if (flatBoxes.length > 0) {
+          floorCards.push({ floor: f, flats: flatBoxes, doorCount: flatBoxes.reduce(function(a, fb) { return a + fb.items.length; }, 0) });
+        }
+      }
+
+      const subHint = document.getElementById('checklist-modal-sub');
+      if (subHint) subHint.textContent = `${totalUnvDoors} unverified item${totalUnvDoors === 1 ? '' : 's'} • ${floorCards.length} floor${floorCards.length === 1 ? '' : 's'}`;
+
+      const W = 900;
+      const flatCols = 2;
+      const colW = (W - 96 - 16 - 108) / flatCols;
+      const floorLayouts = floorCards.map(function(fc) {
+        const rows = [];
+        for (let i = 0; i < fc.flats.length; i += flatCols) {
+          const pair = fc.flats.slice(i, i + flatCols);
+          const maxItems = Math.max.apply(null, pair.map(function(fb) { return fb.items.length; }));
+          const boxH = 44 + maxItems * 36 + 10;
+          rows.push({ pair: pair, height: boxH });
+        }
+        const totalBodyH = rows.reduce(function(s, r) { return s + r.height + 10; }, 0);
+        return { floor: fc.floor, doorCount: fc.doorCount, rows: rows, cardH: Math.max(82, totalBodyH + 20) };
+      });
+
+      const subRowH = activeSubIds.size > 0 ? 44 : 0;
+      const bodyH = floorLayouts.length === 0 ? 90 : floorLayouts.reduce(function(s, fl) { return s + fl.cardH + 14; }, 0);
+      const H = 195 + subRowH + bodyH + 58;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      drawRoundRect(ctx, 20, 20, W - 40, H - 40, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Header Banner
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      drawRoundRect(ctx, 20, 20, W - 40, 102, [24, 24, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(20, 118, W - 40, 5);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 28px Inter, sans-serif';
+      ctx.fillText(T.title, 46, 66);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText(`${T.sub} • ${todayISO()}`, 46, 94);
+
+      // Giant Visual Count Pill on right
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      drawRoundRect(ctx, W - 210, 38, 164, 62, 16);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 26px Inter, sans-serif';
+      ctx.fillText(`${totalUnvDoors} 🚪`, W - 128, 78);
+
+      // Visual Icon Key Bar
+      let y = 136;
+      const keyItems = [
+        { icon: '🚪', txt: T.doorLbl, bg: '#d1fae5', col: '#065f46' },
+        { icon: '🪵', txt: T.frameLbl, bg: '#fef3c7', col: '#92400e' },
+        { icon: '🔩', txt: T.handleLbl, bg: '#e0f2fe', col: '#075985' },
+        { icon: '🔐', txt: T.lockLbl, bg: '#ede9fe', col: '#5b21b6' },
+        { icon: '🧲', txt: T.magLbl, bg: '#fce7f3', col: '#9d174d' }
+      ];
+      const pillW = (W - 92 - 32) / 5;
+      keyItems.forEach(function(k, idx) {
+        const kx = 46 + idx * (pillW + 8);
+        ctx.fillStyle = k.bg;
+        ctx.beginPath();
+        drawRoundRect(ctx, kx, y, pillW, 38, 10);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = k.col;
+        ctx.font = '800 15px Inter, sans-serif';
+        ctx.fillText(`${k.icon} ${k.txt}`, kx + pillW / 2, y + 24);
+      });
+      y += 48;
+
+      if (activeSubIds.size > 0) {
+        let sx = 46;
+        Array.from(activeSubIds).forEach(function(sid) {
+          const sObj = state.subcontractors.find(function(x) { return x.id === sid; });
+          if (!sObj) return;
+          const sc = getSubcontractorColor(sid) || '#4f46e5';
+          const ini = getSubcontractorInitials(sid);
+          const lbl = `${ini}: ${sObj.name.split(' ')[0]}`;
+          ctx.font = '800 14px Inter, sans-serif';
+          const tw = Math.min(180, ctx.measureText(lbl).width + 38);
+          if (sx + tw > W - 46) return;
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath();
+          drawRoundRect(ctx, sx, y, tw, 30, 15);
+          ctx.fill();
+          ctx.fillStyle = sc;
+          ctx.beginPath();
+          ctx.arc(sx + 15, y + 15, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(lbl, sx + 30, y + 20);
+          sx += tw + 10;
+        });
+        y += subRowH;
+      }
+
+      if (floorLayouts.length === 0) {
+        ctx.fillStyle = '#ecfdf5';
+        ctx.beginPath();
+        drawRoundRect(ctx, 46, y, W - 92, 68, 14);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#065f46';
+        ctx.font = '900 20px Inter, sans-serif';
+        ctx.fillText(T.emptyTxt, W / 2, y + 41);
+      } else {
+        floorLayouts.forEach(function(fl) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          drawRoundRect(ctx, 46, y, W - 92, fl.cardH, 16);
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Giant Floor Badge Left
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          drawRoundRect(ctx, 56, y + 10, 92, fl.cardH - 20, 12);
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '800 12px Inter, sans-serif';
+          ctx.fillText(T.floorWord, 102, y + 32);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 30px Inter, sans-serif';
+          ctx.fillText(String(fl.floor), 102, y + 66);
+          if (fl.cardH >= 96) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '800 13px Inter, sans-serif';
+            ctx.fillText(`${fl.doorCount} 🚪`, 102, y + fl.cardH - 20);
+          }
+
+          let ry = y + 10;
+          fl.rows.forEach(function(row) {
+            row.pair.forEach(function(fb, cIdx) {
+              const bx = 158 + cIdx * (colW + 10);
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              drawRoundRect(ctx, bx, ry, colW, row.height, 12);
+              ctx.fill();
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+
+              // Bold Flat Number + Checkbox Square
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '900 22px Inter, sans-serif';
+              ctx.fillText(fb.flatTitle, bx + 12, ry + 29);
+
+              ctx.strokeStyle = '#64748b';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(bx + colW - 34, ry + 10, 20, 20);
+
+              let iy = ry + 42;
+              fb.items.forEach(function(it) {
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath();
+                drawRoundRect(ctx, bx + 10, iy, colW - 20, 30, 8);
+                ctx.fill();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '800 14px Inter, sans-serif';
+                ctx.fillText(it.doorTxt, bx + 16, iy + 20);
+
+                if (it.subInit) {
+                  ctx.fillStyle = it.subColor;
+                  ctx.beginPath();
+                  ctx.arc(bx + 122, iy + 15, 10, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.textAlign = 'center';
+                  ctx.fillStyle = '#ffffff';
+                  ctx.font = '900 10px Inter, sans-serif';
+                  ctx.fillText(it.subInit, bx + 122, iy + 19);
+                }
+
+                // Visual Step Icons strip + tiny checkbox
+                let ix = bx + 140;
+                it.doneIcons.slice(0, 5).forEach(function(ic) {
+                  ctx.fillStyle = ic.bg;
+                  ctx.beginPath();
+                  drawRoundRect(ctx, ix, iy + 4, 24, 22, 6);
+                  ctx.fill();
+                  ctx.textAlign = 'center';
+                  ctx.font = '700 13px Inter, sans-serif';
+                  ctx.fillText(ic.icon, ix + 12, iy + 20);
+                  ix += 27;
+                });
+
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.6;
+                ctx.strokeRect(bx + colW - 32, iy + 7, 15, 15);
+                iy += 36;
+              });
+            });
+            ry += row.height + 10;
+          });
+
+          y += fl.cardH + 14;
+        });
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 14px Inter, sans-serif';
+      ctx.fillText(T.footer, W / 2, H - 30);
+
+      lastChecklistDataUrl = canvas.toDataURL('image/png');
+      lastChecklistFileName = `andheri-unverified-checklist-${checklistLang}-${todayISO()}.png`;
+      img.src = lastChecklistDataUrl;
+    }
+
+    function downloadChecklistImage() {
+      downloadPngDataUrl(lastChecklistDataUrl, lastChecklistFileName);
+    }
+
+    async function shareChecklistImage() {
+      await sharePngDataUrl(lastChecklistDataUrl, lastChecklistFileName);
     }
 
     // =========================================================================
