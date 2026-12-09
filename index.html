@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-09-01" />
+  <meta name="app-build" content="2026-12-09-02" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1935,14 +1935,14 @@
           } else if (!d.steps) {
             d.steps = makeDoorSteps(false, '', '');
           }
-          d.frameNeeded = false;
+          d.frameNeeded = true;
         });
       });
       for (let ff = 1; ff <= TOTAL_FLOORS; ff++) {
         for (let nn = 1; nn <= 6; nn++) {
           floors[ff].flats[nn].doors.forEach(function(d) {
             if (!d.steps) d.steps = makeDoorSteps(Boolean(d.done), d.subcontractorId || '', d.date || '');
-            if (typeof d.frameNeeded !== 'boolean') d.frameNeeded = false;
+            if (typeof d.frameNeeded !== 'boolean') d.frameNeeded = true;
           });
         }
       }
@@ -1997,7 +1997,7 @@
       const hwSub = doneFlag ? String(subId || '') : '';
       const dt = doneFlag ? String(dateStr || '') : '';
       return {
-        frame: { done: false, subId: '', date: '' },
+        frame: { done: true, subId: '', date: '' },
         door: { done: doneFlag, subId: sId, date: dt },
         handle: { done: doneFlag, subId: hwSub, date: dt },
         lock: { done: doneFlag, subId: hwSub, date: dt },
@@ -2010,6 +2010,7 @@
       if (!door.steps || typeof door.steps !== 'object') {
         const wasDone = typeof door.done === 'boolean' ? door.done : Boolean(door.hung && door.handle && door.lock && door.stopper);
         door.steps = makeDoorSteps(wasDone, door.subcontractorId || '', door.date || '');
+        if (typeof door.frameNeeded !== 'boolean') door.frameNeeded = true;
       }
       STEP_KEYS.forEach(function(k) {
         const cur = door.steps[k];
@@ -3689,7 +3690,7 @@
       }
 
       const subOpts = function(selectedId) {
-        return '<option value="">— Select Worker —</option>' +
+        return '<option value="">— In-House / Unassigned —</option>' +
           state.subcontractors.map(function(s) {
             return `<option value="${escapeHtml(s.id)}" ${selectedId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
           }).join('');
@@ -3968,11 +3969,13 @@
         `;
       }).join('');
       const stTot = s.stepTotals || { frame: 0, frameNeeded: 0, handle: 0, lock: 0, magnet: 0 };
+      const framesTarget = stTot.frameNeeded > 0 ? stTot.frameNeeded : s.total;
+      const framesPending = Math.max(0, framesTarget - stTot.frame);
       document.getElementById('sum-type-bars').innerHTML = typeBarsHtml + `
         <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-          <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 flex items-center justify-between">
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 flex items-center justify-between gap-1">
             <span class="font-bold text-amber-900">🪵 Frames</span>
-            <span class="font-black text-amber-800">${stTot.frame}${stTot.frameNeeded > 0 ? '/' + stTot.frameNeeded : ''}</span>
+            <span class="font-black text-amber-800">${stTot.frame}/${framesTarget}${framesPending > 0 ? ' (' + framesPending + ' left)' : ''}</span>
           </div>
           <div class="rounded-xl bg-sky-50/70 border border-sky-200 px-3 py-2 flex items-center justify-between">
             <span class="font-bold text-sky-900">🔩 Handles</span>
