@@ -1,4 +1,4 @@
-const CACHE_NAME = 'andheri-doors-v18';
+const CACHE_NAME = 'andheri-doors-v19';
 const META_CACHE = 'andheri-notif-meta-v1';
 const APP_SHELL = [
   './',
@@ -117,7 +117,7 @@ self.addEventListener('push', (event) => {
   try { data = event.data ? event.data.json() : {}; } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'VishDoors';
+  const title = data.title || 'Andheri Doors';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || 'Doors or payment status updated.',
