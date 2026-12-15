@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-15-02" />
-  <meta name="theme-color" content="#18181B" />
+  <meta name="app-build" content="2026-12-15-03" />
+  <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Andheri Doors" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
@@ -46,27 +46,8 @@
     .hidden { display: none; }
     :root {
       --app-vh: 100vh;
-      --bg-canvas: #F5F4F0;
-      --bg-glass: rgba(255, 255, 255, 0.94);
-      --bg-glass-strong: rgba(255, 255, 255, 0.98);
-      --bg-subtle: #EFEDE7;
-      --obsidian-deep: #18181B;
-      --obsidian-mid: #27272A;
-      --gold-champagne: #C8A253;
-      --gold-bright: #E5C780;
-      --gold-dark: #8C6D2E;
-      --gold-tint: #FAF6EC;
-      --gold-border: #E5D7B5;
-      --text-primary: #18181B;
-      --text-secondary: #52525B;
-      --text-muted: #71717A;
-      --border-stone: #E4E2DC;
-      --border-strong: #D1CEC5;
-      --shadow-sm: 0 2px 10px rgba(24, 24, 27, 0.045), 0 1px 2px rgba(24, 24, 27, 0.03);
-      --shadow-md: 0 16px 36px rgba(24, 24, 27, 0.14), 0 4px 10px rgba(24, 24, 27, 0.06);
-      --header-h: 64px;
+      --header-h: 62px;
       --bottom-nav-h: 64px;
-      --noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
     }
     * {
       box-sizing: border-box;
@@ -78,15 +59,13 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       font-variant-numeric: tabular-nums;
-      background-color: var(--bg-canvas);
+      background-color: #f4f6fa;
       background-image:
-        var(--noise-svg),
-        radial-gradient(circle at 12% 0%, rgba(200, 162, 83, 0.12) 0%, transparent 44%),
-        radial-gradient(circle at 88% 12%, rgba(24, 24, 27, 0.05) 0%, transparent 45%);
-      background-attachment: fixed;
-      color: var(--text-primary);
+        radial-gradient(circle at 10% 0%, rgba(79, 70, 229, 0.055) 0%, transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.045) 0%, transparent 42%);
+      color: #0f172a;
       overscroll-behavior: none;
     }
     #app-viewport-shell {
@@ -101,21 +80,21 @@
       overflow: hidden;
     }
     h1, h2, h3, .brand-font {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
 
-    /* Matte Charcoal Obsidian & Champagne Gold System */
+    /* Premium Header & Docked Mobile Bottom Bar (Original Slate/Indigo/White Theme) */
     .top-nav {
       flex-shrink: 0;
       z-index: 35;
       min-height: calc(var(--header-h) + env(safe-area-inset-top));
-      background:
-        var(--noise-svg),
-        linear-gradient(135deg, var(--obsidian-deep) 0%, var(--obsidian-mid) 100%);
-      border-bottom: 1px solid rgba(200, 162, 83, 0.34);
-      box-shadow: 0 4px 18px rgba(24, 24, 27, 0.16);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
       padding-top: env(safe-area-inset-top);
-      color: #FAFAFA;
+      color: #0f172a;
     }
     @media (min-width: 1024px) {
       .top-nav-inner {
@@ -131,64 +110,63 @@
       width: 38px;
       height: 38px;
       flex-shrink: 0;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #DFBF75 0%, #A88338 100%);
-      color: #18181B;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #4f46e5 0%, #10b981 100%);
+      color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.24);
     }
     .hdr-pill-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(200, 162, 83, 0.36);
-      color: #FAF6EC;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
     }
-    .hdr-pill-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .hdr-pill-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
     .hdr-gold-btn {
-      background: linear-gradient(135deg, #DFBF75 0%, #B48D3C 100%);
-      color: #18181B;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      background: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.24);
     }
+    .hdr-gold-btn:hover { background: #4338ca; }
     .vish-hero-panel {
       background:
-        var(--noise-svg),
-        radial-gradient(circle at 90% 10%, rgba(229, 199, 128, 0.16) 0%, transparent 45%),
-        linear-gradient(140deg, #18181B 0%, #27272A 65%, #322E27 100%);
-      color: #FFFFFF;
-      border-radius: 18px;
-      border: 1px solid rgba(200, 162, 83, 0.34);
-      box-shadow: var(--shadow-md);
+        radial-gradient(circle at 90% 10%, rgba(79, 70, 229, 0.22) 0%, transparent 45%),
+        linear-gradient(135deg, #0f172a 0%, #111827 55%, #1e1b4b 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.06);
     }
     .vish-card {
-      background: var(--bg-glass) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-color: var(--border-stone) !important;
-      box-shadow: var(--shadow-sm);
+      background: rgba(255, 255, 255, 0.96);
+      border-color: #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035), 0 1px 2px rgba(15, 23, 42, 0.025);
     }
     .btn-vish-gold {
-      background: linear-gradient(135deg, #DFBF75 0%, #B48D3C 100%);
-      color: #18181B;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.26);
     }
-    .btn-vish-gold:hover { filter: brightness(1.06); }
+    .btn-vish-gold:hover { background: #059669; }
     .btn-vish-emerald {
-      background: linear-gradient(135deg, var(--obsidian-deep) 0%, var(--obsidian-mid) 100%);
-      color: #FFFFFF;
-      border: 1px solid rgba(200, 162, 83, 0.34);
+      background: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
     }
-    .btn-vish-emerald:hover { filter: brightness(1.1); }
+    .btn-vish-emerald:hover { background: #4338ca; }
     .mobile-bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
       min-height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
-      background: rgba(24, 24, 27, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid rgba(200, 162, 83, 0.34);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
       z-index: 45;
       padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
       display: flex;
@@ -203,43 +181,19 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      color: #A1A1AA;
+      color: #64748b;
       font-size: 10.5px;
       font-weight: 600;
       padding: 6px 4px;
-      border-radius: 10px;
+      border-radius: 12px;
       transition: all 0.16s ease;
     }
     .mobile-tab.active {
-      color: #E5C780;
+      color: #4f46e5;
+      background: #eef2ff;
       font-weight: 700;
     }
     .mobile-tab svg { width: 19px; height: 19px; flex-shrink: 0; }
-
-    /* Harmonize all secondary panels, pills & primary controls with Obsidian + Champagne + Stone */
-    body .bg-white.rounded-2xl {
-      background-color: var(--bg-glass) !important;
-      border-color: var(--border-stone) !important;
-      box-shadow: var(--shadow-sm);
-    }
-    body .bg-indigo-600 {
-      background: linear-gradient(135deg, var(--obsidian-deep) 0%, var(--obsidian-mid) 100%) !important;
-      border-color: rgba(200, 162, 83, 0.36) !important;
-    }
-    body .hover\:bg-indigo-700:hover { filter: brightness(1.1); }
-    body .text-indigo-600,
-    body .text-indigo-700,
-    body .text-indigo-900,
-    body .text-indigo-950 { color: #18181B !important; }
-    body .bg-indigo-50,
-    body .bg-indigo-50\/80,
-    body .bg-indigo-50\/70,
-    body .bg-indigo-50\/40 { background-color: var(--gold-tint) !important; }
-    body .border-indigo-200,
-    body .border-indigo-200\/80,
-    body .border-indigo-200\/70 { border-color: var(--gold-border) !important; }
-    body .border-slate-200 { border-color: var(--border-stone) !important; }
-    body .border-slate-100 { border-color: #EEEDE8 !important; }
 
     /* Hide scrollbars cleanly */
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -248,8 +202,8 @@
     /* Custom subtle scrollbar for desktop */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #D1CEC5; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #A1A1AA; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
     /* 3D Canvas Containers */
     #walk-3d-canvas-wrap,
@@ -260,7 +214,7 @@
       overflow: hidden;
       border-radius: 1rem;
       touch-action: none;
-      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ECEAE3 100%);
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e9eef6 100%);
     }
     #walk-3d-canvas-wrap canvas,
     #tower-3d-canvas-wrap canvas {
@@ -304,12 +258,12 @@
     details > summary::-webkit-details-marker { display: none; }
   </style>
 </head>
-<body class="text-[#18181B]">
+<body class="bg-[#f4f6fa] text-slate-900">
 
 <div id="app-viewport-shell">
-  <!-- ==================== STICKY APP HEADER (Matte Obsidian & Champagne Gold) ==================== -->
+  <!-- ==================== STICKY APP HEADER (Original Frosted White + Indigo/Emerald) ==================== -->
   <header class="top-nav">
-    <div class="top-nav-inner max-w-[1200px] mx-auto px-3.5 sm:px-6 min-h-[60px] md:min-h-[66px] py-1.5 flex items-center justify-between gap-2">
+    <div class="top-nav-inner max-w-[1200px] mx-auto px-3.5 sm:px-6 min-h-[60px] md:min-h-[64px] py-1.5 flex items-center justify-between gap-2">
       <!-- Brand + Live Compact Progress -->
       <div class="hdr-brand-wrap flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('summary')">
         <div class="brand-icon">
@@ -322,22 +276,22 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight text-white truncate leading-tight">Andheri Doors</h1>
-            <span id="hdr-floor-pill" class="px-1.5 py-0.5 rounded-md bg-white/10 border border-[#C8A253]/35 text-[#E5C780] text-[10px] font-bold shrink-0">F1</span>
+            <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-slate-900 truncate leading-tight">Andheri Doors</h1>
+            <span id="hdr-floor-pill" class="px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-extrabold shrink-0">F1</span>
           </div>
-          <p class="text-[11px] font-medium text-[#A1A1AA] truncate leading-tight mt-0.5">
-            <span>by Vish Contractors</span> &bull; <span id="hdr-progress-text" class="text-[#E5C780] font-semibold">0 / 652</span>
+          <p class="text-[11px] font-medium text-slate-500 truncate leading-tight mt-0.5">
+            <span>by Vish Contractors</span> &bull; <span id="hdr-progress-text" class="text-indigo-600 font-bold">0 / 652</span>
           </p>
         </div>
       </div>
 
       <!-- Desktop Navigation (Centered in 1200px box) -->
-      <nav class="desktop-nav-links hidden md:flex items-center gap-1">
-        <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Dashboard</button>
-        <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Floor Plan</button>
-        <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">22 Floors</button>
-        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Calendar</button>
-        <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Workers</button>
+      <nav class="desktop-nav-links hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+        <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Dashboard</button>
+        <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Floor Plan</button>
+        <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">22 Floors</button>
+        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Calendar</button>
+        <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Workers</button>
       </nav>
 
       <!-- Right Header Actions: Install App + Alerts + Backups -->
@@ -356,7 +310,7 @@
     </div>
   </header>
 
-  <!-- ==================== SCROLLABLE MIDDLE CONTENT (Boxed max-w-1200px like VishLedger) ==================== -->
+  <!-- ==================== SCROLLABLE MIDDLE CONTENT (Boxed max-w-1200px) ==================== -->
   <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-24 md:pb-8 w-full">
     <div class="max-w-[1200px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-3 md:py-5">
 
@@ -585,45 +539,45 @@
       <!-- TAB HOME: EXECUTIVE DASHBOARD (PROGRESS, SNAGS & LABOR)           -->
       <!-- ================================================================ -->
       <section id="tab-summary" class="tab-section space-y-3 md:space-y-5 md:min-h-[calc(100vh-110px)]">
-        <!-- Hero Dashboard Panel (Matte Charcoal Obsidian & Champagne Gold) -->
+        <!-- Hero Dashboard Panel (Original Slate & Indigo Signature Theme) -->
         <div class="vish-hero-panel p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="text-base sm:text-xl font-bold tracking-tight text-white">Overview</h2>
-                <span id="kpi-jodi" class="px-2.5 py-0.5 rounded-full bg-[#C8A253]/20 border border-[#C8A253]/40 text-[#E5C780] text-[10px] font-bold">8 Jodi</span>
+                <span id="kpi-jodi" class="px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-[10px] font-bold">8 Jodi</span>
               </div>
-              <p class="text-xs text-[#A1A1AA] mt-0.5"><span id="kpi-total">652</span> Doors &bull; Floors 1–22</p>
+              <p class="text-xs text-slate-300 mt-0.5"><span id="kpi-total">652</span> Doors &bull; Floors 1–22</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <!-- Minimized Floor Filter Dropdown -->
               <div id="sum-filter-dropdown-wrap" class="relative inline-block">
-                <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-[#C8A253]/35 flex items-center gap-2 text-xs font-semibold text-white active:scale-95">
-                  <span class="text-[#A1A1AA]">Scope:</span>
-                  <span id="sum-filter-label" class="text-[#E5C780] font-bold">All 22 Floors</span>
-                  <span id="sum-filter-arrow" class="text-[#A1A1AA] transition-transform">▾</span>
+                <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 flex items-center gap-2 text-xs font-semibold text-white active:scale-95">
+                  <span class="text-slate-300">Scope:</span>
+                  <span id="sum-filter-label" class="text-amber-300 font-bold">All 22 Floors</span>
+                  <span id="sum-filter-arrow" class="text-slate-300 transition-transform">▾</span>
                 </button>
 
-                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-[#18181B] rounded-2xl border border-[#E4E2DC] shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
+                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-[#18181B]">Floor Scope</span>
-                    <span id="sum-filter-count-hint" class="text-[11px] font-semibold text-[#71717A]">22 of 22 active</span>
+                    <span class="text-xs font-black text-slate-900">Floor Scope</span>
+                    <span id="sum-filter-count-hint" class="text-[11px] font-semibold text-slate-500">22 of 22 active</span>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-[#FAF6EC] border border-[#E5D7B5] text-[#18181B] text-xs font-bold">All (1–22)</button>
-                    <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-xs font-bold">1–10</button>
-                    <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-xs font-bold">10–22</button>
-                    <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-xs font-bold">16–22</button>
-                    <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-xs font-bold">1–7</button>
-                    <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-xs font-bold">8–15</button>
+                    <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">All (1–22)</button>
+                    <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–10</button>
+                    <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">10–22</button>
+                    <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">16–22</button>
+                    <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–7</button>
+                    <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">8–15</button>
                     <button onclick="setSumFilter('clear')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Clear</button>
                   </div>
-                  <div class="border-t border-[#E4E2DC] pt-2.5">
-                    <div class="text-[11px] font-bold text-[#71717A] mb-2">Floors</div>
+                  <div class="border-t border-slate-100 pt-2.5">
+                    <div class="text-[11px] font-bold text-slate-500 mb-2">Floors</div>
                     <div id="sum-floor-pills" class="grid grid-cols-6 gap-1.5"></div>
                   </div>
                   <div class="flex justify-end pt-1">
-                    <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl btn-vish-emerald text-xs font-bold">Done</button>
+                    <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Done</button>
                   </div>
                 </div>
               </div>
@@ -631,38 +585,38 @@
             </div>
           </div>
 
-          <!-- 4 Clean Hero KPIs (Strong Hierarchy: Label -> Big Figure -> Short Meta) -->
+          <!-- 4 Clean Hero KPIs -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Doors Fixed</div>
-              <div id="kpi-done" class="text-xl sm:text-2xl font-extrabold text-[#6EE7B7] mt-1">0</div>
-              <div id="kpi-pct" class="text-xs font-medium text-[#D4D4D8] mt-0.5">0% Done</div>
+            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Doors Fixed</div>
+              <div id="kpi-done" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+              <div id="kpi-pct" class="text-xs font-medium text-slate-300 mt-0.5">0% Done</div>
             </div>
-            <div class="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Remaining</div>
-              <div id="kpi-rem" class="text-xl sm:text-2xl font-extrabold text-[#E5C780] mt-1">652</div>
-              <div class="text-xs font-medium text-[#A1A1AA] mt-0.5">Doors pending</div>
+            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Remaining</div>
+              <div id="kpi-rem" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-1">652</div>
+              <div class="text-xs font-medium text-slate-300 mt-0.5">Doors pending</div>
             </div>
-            <div class="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Door Frames</div>
+            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Door Frames</div>
               <div id="kpi-frames" class="text-xl sm:text-2xl font-extrabold text-white mt-1">652 / 652</div>
-              <div id="kpi-frames-sub" class="text-xs font-medium text-[#A1A1AA] mt-0.5">All checked</div>
+              <div id="kpi-frames-sub" class="text-xs font-medium text-slate-300 mt-0.5">All checked</div>
             </div>
-            <div class="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Payable Due</div>
-              <div id="kpi-sub-due" class="text-xl sm:text-2xl font-extrabold text-[#FCA5A5] mt-1">₹0</div>
-              <div id="kpi-sub-meta" class="text-xs font-medium text-[#A1A1AA] mt-0.5 truncate">Earned − Paid</div>
+            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Payable Due</div>
+              <div id="kpi-sub-due" class="text-xl sm:text-2xl font-extrabold text-rose-300 mt-1">₹0</div>
+              <div id="kpi-sub-meta" class="text-xs font-medium text-slate-300 mt-0.5 truncate">Earned − Paid</div>
             </div>
           </div>
 
           <!-- Overall Completion Bar -->
           <div class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between text-xs font-semibold text-[#D4D4D8]">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
               <span>Building Progress</span>
               <span id="dash-bar-pct">0%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-              <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-[#E5C780] to-[#34D399] transition-all" style="width:0%"></div>
+            <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+              <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-indigo-400 via-emerald-400 to-emerald-300 transition-all" style="width:0%"></div>
             </div>
           </div>
         </div>
@@ -673,14 +627,14 @@
         <!-- Primary Breakdown: Door Types + Subcontractors (Balanced 5/7 Grid) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 vish-card rounded-2xl border p-4 md:p-5 space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[#71717A]">Door Progress</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Door Progress</h3>
             <div id="sum-type-bars" class="space-y-3.5"></div>
           </div>
 
           <div class="lg:col-span-7 vish-card rounded-2xl border p-4 md:p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[#71717A]">Subcontractors</h3>
-              <button onclick="switchTab('workers')" class="text-xs font-bold text-[#8C6D2E] hover:underline">Manage →</button>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Subcontractors</h3>
+              <button onclick="switchTab('workers')" class="text-xs font-bold text-indigo-600 hover:underline">Manage →</button>
             </div>
             <div id="sum-worker-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           </div>
@@ -1298,7 +1252,7 @@
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-box" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] text-center bg-[#18181B]/95 border border-[#C8A253]/45 text-[#FAF6EC] px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast-box" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] text-center bg-slate-900/95 border border-slate-700/60 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
@@ -1620,10 +1574,10 @@
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#71717A]">In-House Labor (Hajiri)</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">In-House Labor (Hajiri)</h3>
           <div class="flex items-center gap-1.5">
-            ${activeSet ? `<button onclick="resetAndheriHajiriWorkers()" class="px-2.5 py-1 rounded-lg bg-[#EFEDE7] hover:bg-[#E4E2DC] text-[#52525B] text-[11px] font-bold">All</button>` : ''}
-            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-[#FAF6EC] border border-[#E5D7B5] text-[#8C6D2E] text-[11px] font-bold">Sync</button>
+            ${activeSet ? `<button onclick="resetAndheriHajiriWorkers()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">All</button>` : ''}
+            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold">Sync</button>
           </div>
         </div>
 
@@ -1635,32 +1589,32 @@
             const closedBadge = w.isClosed ? ' [Closed]' : '';
             return `
               <button type="button" onclick="toggleAndheriHajiriWorker(${escAttrJson(wid)})" class="px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
-                on ? 'bg-[#18181B] text-[#FAF6EC] border-[#18181B]' : 'bg-[#FAF9F6] text-[#71717A] border-[#E4E2DC] hover:bg-[#EFEDE7]'
+                on ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
               }">${on ? '✓ ' : ''}${escapeHtml(name + closedBadge)} (₹${Number(w.rate) || 0})</button>
             `;
           }).join('')}
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#E4E2DC] p-3">
-            <div class="text-[11px] font-semibold uppercase text-[#71717A]">Total Cost</div>
-            <div class="text-base md:text-xl font-extrabold text-[#18181B] mt-0.5">${formatINR(costInfo.totalCost)}</div>
-            <div class="text-[11px] font-medium text-[#71717A]">${costInfo.totalDays} days</div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="text-[11px] font-semibold uppercase text-slate-500">Total Cost</div>
+            <div class="text-base md:text-xl font-extrabold text-slate-900 mt-0.5">${formatINR(costInfo.totalCost)}</div>
+            <div class="text-[11px] font-medium text-slate-500">${costInfo.totalDays} days</div>
           </div>
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#E4E2DC] p-3">
-            <div class="text-[11px] font-semibold uppercase text-[#71717A]">In-House Doors</div>
-            <div class="text-base md:text-xl font-extrabold text-[#18181B] mt-0.5">${inhouseStats.done}</div>
-            <div class="text-[11px] font-medium text-[#71717A]">${isFiltered ? `${sumSelectedFloors.size} floors` : `All ${TOTAL_FLOORS} floors`}</div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="text-[11px] font-semibold uppercase text-slate-500">In-House Doors</div>
+            <div class="text-base md:text-xl font-extrabold text-indigo-600 mt-0.5">${inhouseStats.done}</div>
+            <div class="text-[11px] font-medium text-slate-500">${isFiltered ? `${sumSelectedFloors.size} floors` : `All ${TOTAL_FLOORS} floors`}</div>
           </div>
-          <div class="rounded-xl bg-[#FAF6EC] border border-[#E5D7B5] p-3">
-            <div class="text-[11px] font-semibold uppercase text-[#8C6D2E]">Cost / Door</div>
-            <div class="text-base md:text-xl font-extrabold text-[#8C6D2E] mt-0.5">${inhouseStats.done > 0 ? formatINR(perDoorCost) : '—'}</div>
-            <div class="text-[11px] font-medium text-[#8C6D2E]/80">In-house avg</div>
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
+            <div class="text-[11px] font-semibold uppercase text-amber-800">Cost / Door</div>
+            <div class="text-base md:text-xl font-extrabold text-amber-700 mt-0.5">${inhouseStats.done > 0 ? formatINR(perDoorCost) : '—'}</div>
+            <div class="text-[11px] font-medium text-amber-700/80">In-house avg</div>
           </div>
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#E4E2DC] p-3">
-            <div class="text-[11px] font-semibold uppercase text-[#71717A]">Contract Value</div>
-            <div class="text-base md:text-xl font-extrabold text-[#15803D] mt-0.5">${formatINR(inhouseStats.earned)}</div>
-            <div class="text-[11px] font-medium text-[#71717A]">Door rates</div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
+            <div class="text-[11px] font-semibold uppercase text-emerald-700">Contract Value</div>
+            <div class="text-base md:text-xl font-extrabold text-emerald-700 mt-0.5">${formatINR(inhouseStats.earned)}</div>
+            <div class="text-[11px] font-medium text-emerald-700/80">Door rates</div>
           </div>
         </div>
       `;
@@ -2831,8 +2785,8 @@
           btn.className = isMatch ? 'mobile-tab active' : 'mobile-tab';
         } else {
           btn.className = isMatch
-            ? 'nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold bg-[#C8A253]/20 text-[#FAF6EC] border border-[#C8A253]/45 transition-all'
-            : 'nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium text-[#A1A1AA] hover:bg-white/10 hover:text-white transition-all';
+            ? 'nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-bold bg-white text-indigo-600 shadow-xs transition-all'
+            : 'nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all';
         }
       });
 
@@ -2929,7 +2883,7 @@
       const btn2d = document.getElementById('mode-btn-2d');
       const btnCut = document.getElementById('mode-btn-cutaway');
       const activeCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold btn-vish-emerald shadow-xs transition-all';
-      const idleCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#4D665C] hover:text-[#10241D] transition-all';
+      const idleCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all';
 
       btn2d.className = mode === '2d' ? activeCls : idleCls;
       btnCut.className = mode === 'cutaway' ? activeCls : idleCls;
@@ -4512,16 +4466,16 @@
       if (pendBar) {
         const allUnv = allStats.unverifiedDoneDoors || 0;
         if (allUnv > 0) {
-          pendBar.className = 'rounded-2xl bg-[#FAF6EC] border border-[#E5D7B5] px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-[#F5EEDB] transition-colors shadow-xs';
+          pendBar.className = 'rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-amber-100/80 transition-colors shadow-xs';
           pendBar.onclick = openUnverifiedWalk;
           pendBar.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base leading-none">⏳</span>
-              <span class="text-xs md:text-sm font-bold text-[#18181B]">Pending Dad Check: ${allUnv} Door${allUnv === 1 ? '' : 's'}</span>
+              <span class="text-xs md:text-sm font-bold text-amber-900">Pending Dad Check: ${allUnv} Door${allUnv === 1 ? '' : 's'}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="event.stopPropagation(); openChecklistModal();" class="px-3 py-1 rounded-lg bg-white border border-[#E5D7B5] text-[#18181B] hover:bg-[#FAF6EC] text-xs font-bold">Checklist PNG</button>
-              <span class="px-3 py-1 rounded-lg btn-vish-gold text-xs font-bold">Inspect →</span>
+              <button type="button" onclick="event.stopPropagation(); openChecklistModal();" class="px-3 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-50 text-xs font-bold">Checklist PNG</button>
+              <span class="px-3 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">Inspect →</span>
             </div>
           `;
         } else {
@@ -4535,22 +4489,22 @@
         return `
           <div>
             <div class="flex items-center justify-between text-xs md:text-sm font-bold mb-1.5">
-              <span class="text-[#52525B]">${t.label}</span>
-              <span class="text-[#18181B]">${t.done} / ${t.total} <span class="text-[#71717A] font-semibold">(${pct}%)</span></span>
+              <span class="text-slate-700">${t.label}</span>
+              <span class="text-slate-900">${t.done} / ${t.total} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
             </div>
-            <div class="w-full h-2.5 bg-[#EFEDE7] rounded-full overflow-hidden">
-              <div class="h-full bg-[#18181B] rounded-full transition-all" style="width:${pct}%"></div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${t.color} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
       document.getElementById('sum-type-bars').innerHTML = typeBarsHtml + `
-        <div class="pt-3 border-t border-[#E4E2DC] space-y-1.5 text-xs">
+        <div class="pt-3 border-t border-slate-100 space-y-1.5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="font-semibold text-[#52525B]">Door Frames</span>
-            <span class="font-bold text-[#18181B]">${stTot.frame}/${framesTarget}${framesPending > 0 ? ' (' + framesPending + ' left)' : ' • Complete'}</span>
+            <span class="font-semibold text-slate-600">Door Frames</span>
+            <span class="font-bold text-slate-900">${stTot.frame}/${framesTarget}${framesPending > 0 ? ' (' + framesPending + ' left)' : ' • Complete'}</span>
           </div>
-          <div class="text-[11px] font-medium text-[#71717A] flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-[11px] font-medium text-slate-500 flex items-center justify-between gap-2 flex-wrap">
             <span>Handles ${stTot.handle}/${s.total}</span>
             <span>Locks ${stTot.lock}/${s.total}</span>
             <span>Magnets ${stTot.magnet}/${s.total}</span>
@@ -4565,20 +4519,20 @@
         const allSt = allTimeSummary.bySub[sub.id] || st;
         const paid = getWorkerTotalPaid(sub.id);
         const left = allSt.earned - paid;
-        const c = getSubcontractorColor(sub.id) || '#18181B';
+        const c = getSubcontractorColor(sub.id) || '#4f46e5';
         const ini = getSubcontractorInitials(sub.id);
         return `
-          <div onclick="selectedWorkerId=${escAttrJson(sub.id)}; switchTab('workers');" class="cursor-pointer rounded-xl bg-[#FAF9F6] hover:bg-[#FAF6EC] border border-[#E4E2DC] p-3.5 transition-all space-y-2" style="border-left: 3.5px solid ${c};">
+          <div onclick="selectedWorkerId=${escAttrJson(sub.id)}; switchTab('workers');" class="cursor-pointer rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 p-3.5 transition-all space-y-2" style="border-left: 3.5px solid ${c};">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-6 h-6 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0" style="background:${c}">${escapeHtml(ini)}</span>
-                <span class="text-sm font-bold text-[#18181B] truncate">${escapeHtml(sub.name)}</span>
+                <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(sub.name)}</span>
               </div>
-              <span class="px-2 py-0.5 rounded-md bg-[#EFEDE7] text-[#18181B] text-xs font-bold shrink-0">${st.done} Doors</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">${st.done} Doors</span>
             </div>
-            <div class="pt-1.5 border-t border-[#E4E2DC] flex items-center justify-between text-xs font-bold">
-              <span class="text-[#71717A]">${isSummaryFiltered ? 'Verified ' : 'Earned '}${formatINR(st.earned)}</span>
-              <span class="${left >= 0 ? 'text-[#8C6D2E]' : 'text-rose-600'}">${left >= 0 ? 'Due ' : 'Advance '}${formatINR(Math.abs(left))}</span>
+            <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-500">${isSummaryFiltered ? 'Verified ' : 'Earned '}${formatINR(st.earned)}</span>
+              <span class="${left >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${left >= 0 ? 'Due ' : 'Advance '}${formatINR(Math.abs(left))}</span>
             </div>
             ${st.pendingEarned > 0 ? `<div class="text-[11px] font-semibold text-amber-700">⏳ ${formatINR(st.pendingEarned)} pending check (${st.pendingDone}d)</div>` : ''}
           </div>
@@ -4642,8 +4596,8 @@
       if (allSnags.length === 0) {
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[#71717A]">Snags</h3>
-            <span class="text-xs font-semibold text-[#71717A]">All clear (0 pending)</span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Snags</h3>
+            <span class="text-xs font-semibold text-slate-400">All clear (0 pending)</span>
           </div>
         `;
         return;
@@ -4651,37 +4605,37 @@
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#71717A]">⚠️ Snags (${allSnags.length})</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">⚠️ Snags (${allSnags.length})</h3>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${pills.map(function(p) {
             const active = snagFilterTag === p.key;
             return `<button type="button" onclick="setSnagFilterTag(${escAttrJson(p.key)})" class="px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
-              active ? 'bg-[#18181B] text-[#E5C780] border-[#18181B]' : 'bg-[#FAF9F6] text-[#52525B] border-[#E4E2DC] hover:bg-[#EFEDE7]'
+              active ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
             }">${escapeHtml(p.label)}</button>`;
           }).join('')}
         </div>
         ${filtered.length === 0 ? `
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#E4E2DC] p-3 text-center text-xs font-semibold text-[#71717A]">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center text-xs font-semibold text-slate-400">
             No flats match this snag filter.
           </div>
         ` : `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pr-1">
             ${filtered.map(function(item) {
               return `
-                <div onclick="jumpToFlatSnag(${item.floor}, ${escAttrJson(item.unitKey)})" class="cursor-pointer rounded-xl bg-[#FAF6EC] hover:bg-[#F5EEDB] border border-[#E5D7B5] p-3 transition-all space-y-1.5">
+                <div onclick="jumpToFlatSnag(${item.floor}, ${escAttrJson(item.unitKey)})" class="cursor-pointer rounded-xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 p-3 transition-all space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs md:text-sm font-bold text-[#18181B]">Floor ${item.floor} • ${escapeHtml(item.title)}</span>
-                    <span class="text-[11px] font-bold text-[#8C6D2E] shrink-0">${item.done}/${item.total} Doors</span>
+                    <span class="text-xs md:text-sm font-bold text-slate-900">Floor ${item.floor} • ${escapeHtml(item.title)}</span>
+                    <span class="text-[11px] font-bold text-amber-800 shrink-0">${item.done}/${item.total} Doors</span>
                   </div>
                   ${item.tags.length > 0 ? `
                     <div class="flex flex-wrap gap-1">
                       ${item.tags.map(function(t) {
-                        return `<span class="px-2 py-0.5 rounded-md bg-white border border-[#E5D7B5] text-[#8C6D2E] text-[10px] font-bold">${escapeHtml(t)}</span>`;
+                        return `<span class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 text-[10px] font-bold">${escapeHtml(t)}</span>`;
                       }).join('')}
                     </div>
                   ` : ''}
-                  ${item.remark ? `<div class="text-xs font-medium text-[#52525B] truncate">📝 ${escapeHtml(item.remark)}</div>` : ''}
+                  ${item.remark ? `<div class="text-xs font-medium text-slate-700 truncate">📝 ${escapeHtml(item.remark)}</div>` : ''}
                 </div>
               `;
             }).join('')}
@@ -5556,25 +5510,25 @@
       subEl.textContent = `Door M:${formatINR(activeRates.main)} B:${formatINR(activeRates.bedroom)} Bt:${formatINR(activeRates.bathroom)} • Fr:${formatINR(activeRates.frame)} (H/L/Mg incl.)`;
 
       kpiWrap.innerHTML = `
-        <div class="bg-[#FAF9F6] rounded-xl border border-[#E4E2DC] p-3">
-          <div class="text-[11px] font-semibold uppercase text-[#71717A]">Verified Earned</div>
-          <div class="text-lg md:text-2xl font-extrabold text-[#18181B] mt-0.5">${formatINR(wStats.earned)}</div>
-          <div class="text-[11px] font-medium text-[#71717A]">${wStats.verifiedDone} verified</div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold uppercase text-slate-500">Verified Earned</div>
+          <div class="text-lg md:text-2xl font-extrabold text-emerald-700 mt-0.5">${formatINR(wStats.earned)}</div>
+          <div class="text-[11px] font-medium text-slate-500">${wStats.verifiedDone} verified</div>
         </div>
-        <div class="bg-[#FAF9F6] rounded-xl border border-[#E4E2DC] p-3">
-          <div class="text-[11px] font-semibold uppercase text-[#71717A]">Paid</div>
-          <div class="text-lg md:text-2xl font-extrabold text-[#18181B] mt-0.5">${formatINR(totalPaid)}</div>
-          <div class="text-[11px] font-medium text-[#71717A]">${getWorkerPayments(activeSub.id).length} payout(s)</div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold uppercase text-slate-500">Paid</div>
+          <div class="text-lg md:text-2xl font-extrabold text-slate-900 mt-0.5">${formatINR(totalPaid)}</div>
+          <div class="text-[11px] font-medium text-slate-500">${getWorkerPayments(activeSub.id).length} payout(s)</div>
         </div>
-        <div class="bg-[#FAF6EC] rounded-xl border border-[#E5D7B5] p-3">
-          <div class="text-[11px] font-semibold uppercase text-[#8C6D2E]">Balance Left</div>
-          <div class="text-lg md:text-2xl font-extrabold ${balanceLeft >= 0 ? 'text-[#8C6D2E]' : 'text-rose-600'} mt-0.5">${formatINR(balanceLeft)}</div>
-          <div class="text-[11px] font-medium text-[#8C6D2E]/80">${balanceLeft >= 0 ? 'Net payable' : 'Overpaid'}</div>
+        <div class="bg-indigo-50/80 rounded-xl border border-indigo-200 p-3">
+          <div class="text-[11px] font-semibold uppercase text-indigo-700">Balance Left</div>
+          <div class="text-lg md:text-2xl font-extrabold ${balanceLeft >= 0 ? 'text-indigo-700' : 'text-rose-600'} mt-0.5">${formatINR(balanceLeft)}</div>
+          <div class="text-[11px] font-medium text-indigo-600">${balanceLeft >= 0 ? 'Net payable' : 'Overpaid'}</div>
         </div>
-        <div class="bg-[#FAF9F6] rounded-xl border border-[#E4E2DC] p-3">
-          <div class="text-[11px] font-semibold uppercase text-[#71717A]">Pending Check</div>
+        <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3">
+          <div class="text-[11px] font-semibold uppercase text-amber-800">Pending Check</div>
           <div class="text-lg md:text-2xl font-extrabold text-amber-700 mt-0.5">${formatINR(wStats.pendingEarned)}</div>
-          <div class="text-[11px] font-medium text-[#71717A]">${wStats.pendingDone} unverified</div>
+          <div class="text-[11px] font-medium text-amber-700">${wStats.pendingDone} unverified</div>
         </div>
       `;
 
