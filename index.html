@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-15-03" />
+  <meta name="app-build" content="2026-12-15-04" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -96,21 +96,11 @@
       padding-top: env(safe-area-inset-top);
       color: #0f172a;
     }
-    @media (min-width: 1024px) {
-      .top-nav-inner {
-        display: grid !important;
-        grid-template-columns: 1fr auto 1fr;
-        gap: 12px;
-      }
-      .top-nav-inner .hdr-brand-wrap { justify-self: start; }
-      .top-nav-inner .desktop-nav-links { justify-self: center; }
-      .top-nav-inner .hdr-actions-wrap { justify-self: end; }
-    }
     .brand-icon {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       flex-shrink: 0;
-      border-radius: 11px;
+      border-radius: 10px;
       background: linear-gradient(135deg, #4f46e5 0%, #10b981 100%);
       color: #ffffff;
       display: flex;
@@ -130,26 +120,23 @@
       box-shadow: 0 2px 8px rgba(79, 70, 229, 0.24);
     }
     .hdr-gold-btn:hover { background: #4338ca; }
-    .vish-hero-panel {
-      background:
-        radial-gradient(circle at 90% 10%, rgba(79, 70, 229, 0.22) 0%, transparent 45%),
-        linear-gradient(135deg, #0f172a 0%, #111827 55%, #1e1b4b 100%);
-      color: #ffffff;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.06);
+    .arch-overview-card {
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
     }
     .vish-card {
-      background: rgba(255, 255, 255, 0.96);
+      background: #ffffff;
       border-color: #e2e8f0;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035), 0 1px 2px rgba(15, 23, 42, 0.025);
     }
     .btn-vish-gold {
-      background: #10b981;
+      background: #4f46e5;
       color: #ffffff;
-      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.26);
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.24);
     }
-    .btn-vish-gold:hover { background: #059669; }
+    .btn-vish-gold:hover { background: #4338ca; }
     .btn-vish-emerald {
       background: #4f46e5;
       color: #ffffff;
@@ -261,13 +248,13 @@
 <body class="bg-[#f4f6fa] text-slate-900">
 
 <div id="app-viewport-shell">
-  <!-- ==================== STICKY APP HEADER (Original Frosted White + Indigo/Emerald) ==================== -->
+  <!-- ==================== STICKY APP HEADER (Clean Architectural Navigation Bar) ==================== -->
   <header class="top-nav">
-    <div class="top-nav-inner max-w-[1200px] mx-auto px-3.5 sm:px-6 min-h-[60px] md:min-h-[64px] py-1.5 flex items-center justify-between gap-2">
-      <!-- Brand + Live Compact Progress -->
-      <div class="hdr-brand-wrap flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('summary')">
+    <div class="max-w-[1200px] mx-auto px-3.5 sm:px-6 min-h-[58px] md:min-h-[62px] py-1.5 flex items-center justify-between gap-3">
+      <!-- Brand + Floor / Door Counter -->
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('summary')">
         <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17"></path>
             <path d="M3 21h18"></path>
             <path d="M15 9h3a1 1 0 0 1 1 1v11"></path>
@@ -276,36 +263,35 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-slate-900 truncate leading-tight">Andheri Doors</h1>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate leading-tight">Andheri Doors</h1>
             <span id="hdr-floor-pill" class="px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-extrabold shrink-0">F1</span>
           </div>
-          <p class="text-[11px] font-medium text-slate-500 truncate leading-tight mt-0.5">
-            <span>by Vish Contractors</span> &bull; <span id="hdr-progress-text" class="text-indigo-600 font-bold">0 / 652</span>
-          </p>
+          <p id="hdr-progress-text" class="text-[11px] font-semibold text-slate-500 truncate leading-tight mt-0.5">0 / 652 • 0%</p>
         </div>
       </div>
 
-      <!-- Desktop Navigation (Centered in 1200px box) -->
-      <nav class="desktop-nav-links hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-        <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Dashboard</button>
-        <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Floor Plan</button>
-        <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">22 Floors</button>
-        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Calendar</button>
-        <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Workers</button>
-      </nav>
+      <!-- Right Cluster: Desktop Tabs + Compact Utility Actions -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+          <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Dashboard</button>
+          <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Floor Plan</button>
+          <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">22 Floors</button>
+          <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Calendar</button>
+          <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all">Workers</button>
+        </nav>
 
-      <!-- Right Header Actions: Install App + Alerts + Backups -->
-      <div class="hdr-actions-wrap flex items-center gap-1.5 shrink-0">
-        <button type="button" id="install-app-btn" onclick="installAndheriApp()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-full hdr-gold-btn text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="Install App">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span>Install</span>
-        </button>
-        <button type="button" id="andheri-alerts-btn" onclick="enableAndheriAlerts()" class="hdr-pill-btn px-2.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all active:scale-95 shrink-0" title="Enable Notifications">
-          <span>🔔</span><span class="hidden sm:inline" id="andheri-alerts-lbl">Alerts</span>
-        </button>
-        <button onclick="openSettingsModal()" class="hdr-pill-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="DB Backups & Sync">
-          <span>🛡️</span><span class="hidden sm:inline">Backups</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="install-app-btn" onclick="installAndheriApp()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-lg hdr-gold-btn text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="Install App">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Install</span>
+          </button>
+          <button type="button" id="andheri-alerts-btn" onclick="enableAndheriAlerts()" class="hdr-pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all active:scale-95 shrink-0" title="Enable Notifications">
+            <span>🔔</span><span class="hidden lg:inline" id="andheri-alerts-lbl">Alerts</span>
+          </button>
+          <button onclick="openSettingsModal()" class="hdr-pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="DB Backups & Sync">
+            <span>🛡️</span><span class="hidden lg:inline">Backups</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -539,84 +525,87 @@
       <!-- TAB HOME: EXECUTIVE DASHBOARD (PROGRESS, SNAGS & LABOR)           -->
       <!-- ================================================================ -->
       <section id="tab-summary" class="tab-section space-y-3 md:space-y-5 md:min-h-[calc(100vh-110px)]">
-        <!-- Hero Dashboard Panel (Original Slate & Indigo Signature Theme) -->
-        <div class="vish-hero-panel p-4 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-base sm:text-xl font-bold tracking-tight text-white">Overview</h2>
-                <span id="kpi-jodi" class="px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-[10px] font-bold">8 Jodi</span>
+        <!-- Top Light Architectural Progress Card (Distinct from VishLedger — no dark hero box) -->
+        <div class="arch-overview-card overflow-hidden">
+          <div class="h-1 bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500"></div>
+          <div class="p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Site Progress</h2>
+                  <span id="kpi-jodi" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-bold">8 Jodi</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5"><span id="kpi-total">652</span> Doors &bull; Floors 1–22</p>
               </div>
-              <p class="text-xs text-slate-300 mt-0.5"><span id="kpi-total">652</span> Doors &bull; Floors 1–22</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <!-- Minimized Floor Filter Dropdown -->
-              <div id="sum-filter-dropdown-wrap" class="relative inline-block">
-                <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 flex items-center gap-2 text-xs font-semibold text-white active:scale-95">
-                  <span class="text-slate-300">Scope:</span>
-                  <span id="sum-filter-label" class="text-amber-300 font-bold">All 22 Floors</span>
-                  <span id="sum-filter-arrow" class="text-slate-300 transition-transform">▾</span>
-                </button>
+              <div class="flex items-center gap-2 flex-wrap">
+                <!-- Minimized Floor Filter Dropdown -->
+                <div id="sum-filter-dropdown-wrap" class="relative inline-block">
+                  <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-2 text-xs font-semibold text-slate-700 active:scale-95">
+                    <span class="text-slate-400">Scope:</span>
+                    <span id="sum-filter-label" class="text-indigo-700 font-bold">All 22 Floors</span>
+                    <span id="sum-filter-arrow" class="text-slate-400 transition-transform">▾</span>
+                  </button>
 
-                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-slate-900">Floor Scope</span>
-                    <span id="sum-filter-count-hint" class="text-[11px] font-semibold text-slate-500">22 of 22 active</span>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">All (1–22)</button>
-                    <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–10</button>
-                    <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">10–22</button>
-                    <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">16–22</button>
-                    <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–7</button>
-                    <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">8–15</button>
-                    <button onclick="setSumFilter('clear')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Clear</button>
-                  </div>
-                  <div class="border-t border-slate-100 pt-2.5">
-                    <div class="text-[11px] font-bold text-slate-500 mb-2">Floors</div>
-                    <div id="sum-floor-pills" class="grid grid-cols-6 gap-1.5"></div>
-                  </div>
-                  <div class="flex justify-end pt-1">
-                    <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Done</button>
+                  <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-black text-slate-900">Floor Scope</span>
+                      <span id="sum-filter-count-hint" class="text-[11px] font-semibold text-slate-500">22 of 22 active</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">All (1–22)</button>
+                      <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–10</button>
+                      <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">10–22</button>
+                      <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">16–22</button>
+                      <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">1–7</button>
+                      <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">8–15</button>
+                      <button onclick="setSumFilter('clear')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Clear</button>
+                    </div>
+                    <div class="border-t border-slate-100 pt-2.5">
+                      <div class="text-[11px] font-bold text-slate-500 mb-2">Floors</div>
+                      <div id="sum-floor-pills" class="grid grid-cols-6 gap-1.5"></div>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                      <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Done</button>
+                    </div>
                   </div>
                 </div>
+                <button onclick="switchTab('walk')" class="px-3.5 py-2 rounded-xl btn-vish-gold text-xs font-bold active:scale-95">Floor Plan →</button>
               </div>
-              <button onclick="switchTab('walk')" class="px-3.5 py-2 rounded-lg btn-vish-gold text-xs font-bold active:scale-95">Floor Plan →</button>
+            </div>
+
+            <!-- Overall Building Completion Bar -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>Completion</span>
+                <span id="dash-bar-pct" class="font-bold text-slate-900">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500 transition-all" style="width:0%"></div>
+              </div>
             </div>
           </div>
 
-          <!-- 4 Clean Hero KPIs -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Doors Fixed</div>
-              <div id="kpi-done" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-1">0</div>
-              <div id="kpi-pct" class="text-xs font-medium text-slate-300 mt-0.5">0% Done</div>
+          <!-- 4 Crisp Divider-Separated Stat Columns (Light Architectural Strip) -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-100 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 bg-slate-50/50">
+            <div class="p-3.5 sm:px-5 sm:py-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Doors Fixed</div>
+              <div id="kpi-done" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-0.5">0</div>
+              <div id="kpi-pct" class="text-xs font-medium text-slate-500 mt-0.5">0% Done</div>
             </div>
-            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Remaining</div>
-              <div id="kpi-rem" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-1">652</div>
-              <div class="text-xs font-medium text-slate-300 mt-0.5">Doors pending</div>
+            <div class="p-3.5 sm:px-5 sm:py-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Remaining</div>
+              <div id="kpi-rem" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">652</div>
+              <div class="text-xs font-medium text-slate-500 mt-0.5">Doors pending</div>
             </div>
-            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Door Frames</div>
-              <div id="kpi-frames" class="text-xl sm:text-2xl font-extrabold text-white mt-1">652 / 652</div>
-              <div id="kpi-frames-sub" class="text-xs font-medium text-slate-300 mt-0.5">All checked</div>
+            <div class="p-3.5 sm:px-5 sm:py-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Door Frames</div>
+              <div id="kpi-frames" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">652 / 652</div>
+              <div id="kpi-frames-sub" class="text-xs font-medium text-slate-500 mt-0.5">All checked</div>
             </div>
-            <div class="rounded-xl bg-white/[0.07] border border-white/10 p-3.5 md:p-4">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Payable Due</div>
-              <div id="kpi-sub-due" class="text-xl sm:text-2xl font-extrabold text-rose-300 mt-1">₹0</div>
-              <div id="kpi-sub-meta" class="text-xs font-medium text-slate-300 mt-0.5 truncate">Earned − Paid</div>
-            </div>
-          </div>
-
-          <!-- Overall Completion Bar -->
-          <div class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
-              <span>Building Progress</span>
-              <span id="dash-bar-pct">0%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
-              <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-indigo-400 via-emerald-400 to-emerald-300 transition-all" style="width:0%"></div>
+            <div class="p-3.5 sm:px-5 sm:py-4">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Payable Due</div>
+              <div id="kpi-sub-due" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-0.5">₹0</div>
+              <div id="kpi-sub-meta" class="text-xs font-medium text-slate-500 mt-0.5 truncate">Earned − Paid</div>
             </div>
           </div>
         </div>
@@ -1265,9 +1254,12 @@
     const DIRTY_FLAG_KEY = 'andheri_doors_dirty_v1';
     const HAJIRI_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyYhVEFvOQ10me3xvV7hectoFzGPB-bTsdqd56uz7C2663QuOg-Xmw9q8_33H65mm5uZw/exec';
     const HAJIRI_EXT_CACHE_KEY = 'andheri_ext_hajiri_v1';
+    const SITELEDGER_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyaJ8GYSz9qPIpR4G_f0-h5ig6JfO4DdghQFkpuzGkgzaRd6pfd_fZbOvCUw8Y15Gx0/exec';
+    const LEDGER_META_CACHE_KEY = 'andheri_ext_ledger_meta_v1';
     const HAJIRI_MULT_MAP = { H: 0.5, P: 1.0, P15: 1.5, PP: 2.0, X: 0.0 };
     const HAJIRI_STATUS_TEXT = { H: 'Half (½)', P: 'Present (P)', P15: '1.5x (P½)', PP: 'Double (PP)', X: 'Absent' };
     let hajiriWorkersData = [];
+    let ledgerSiteFilter = { status: 'loading', andheriSiteId: '', workerSites: {}, workerDaySites: {} };
     const ANDHERI_VAPID_PUBLIC_KEY = 'BNv4TMQVcWGIA6yGhj1N-C6Ry4ZoTbnj5nHq75HHOpKltqbwDZEvIjqJoYubuCMaKjD_VeHjE2mwBbNueDt_Hv4';
     let _hasAndheriBaseline = false;
     let _hasAndheriHajiriBaseline = false;
@@ -1406,8 +1398,33 @@
     }
 
     // =========================================================================
-    // 1B. READ-ONLY HAJIRI INTEGRATION (IN-HOUSE WAGE COST TRACKER)
+    // 1B. READ-ONLY HAJIRI INTEGRATION (ONLY ANDHERI-ASSIGNED KARIGARS VIA VISHLEDGER)
     // =========================================================================
+    function resolveAndheriSiteIdFromLedger(ledgerData) {
+      if (!ledgerData || typeof ledgerData !== 'object') return '';
+      const sites = Array.isArray(ledgerData.sites) ? ledgerData.sites : [];
+      const meta = (ledgerData.meta && typeof ledgerData.meta === 'object') ? ledgerData.meta : {};
+      if (meta.andheriSiteId && sites.some(function(s) { return s && s.id === meta.andheriSiteId; })) {
+        return String(meta.andheriSiteId);
+      }
+      if (sites.some(function(s) { return s && s.id === 'site_1796803759181_e2inn'; })) {
+        return 'site_1796803759181_e2inn';
+      }
+      const named = sites.find(function(s) { return s && /andheri/i.test(String(s.name || '')); });
+      if (named && named.id) return String(named.id);
+      return meta.andheriSiteId ? String(meta.andheriSiteId) : '';
+    }
+
+    function applyLedgerFilterSnapshot(data) {
+      if (!data || typeof data !== 'object' || !data.meta) return false;
+      const meta = data.meta;
+      const andId = resolveAndheriSiteIdFromLedger(data);
+      const ws = (meta.workerSites && typeof meta.workerSites === 'object') ? Object.assign({}, meta.workerSites) : {};
+      const wds = (meta.workerDaySites && typeof meta.workerDaySites === 'object') ? Object.assign({}, meta.workerDaySites) : {};
+      ledgerSiteFilter = { status: 'ok', andheriSiteId: andId, workerSites: ws, workerDaySites: wds };
+      return true;
+    }
+
     function hydrateHajiriExtCache() {
       try {
         const raw = window.localStorage.getItem(HAJIRI_EXT_CACHE_KEY);
@@ -1419,60 +1436,118 @@
           }
         }
       } catch (_) {}
+      try {
+        const lRaw = window.localStorage.getItem(LEDGER_META_CACHE_KEY);
+        if (lRaw) {
+          const lParsed = JSON.parse(lRaw);
+          applyLedgerFilterSnapshot(lParsed);
+        }
+      } catch (_) {}
     }
 
     async function fetchHajiriForAndheri() {
       if (!navigator.onLine) {
-        if (!hajiriWorkersData.length) {
-          _hajiriExtStatus = 'offline';
-          if (activeTab === 'summary') renderSummaryTab();
-          else if (activeTab === 'calendar') renderCalendarTab();
-        }
+        if (!hajiriWorkersData.length) _hajiriExtStatus = 'offline';
+        if (ledgerSiteFilter.status !== 'ok') ledgerSiteFilter.status = 'offline';
+        if (activeTab === 'summary') renderSummaryTab();
+        else if (activeTab === 'calendar') renderCalendarTab();
         return;
       }
-      try {
-        const sep = HAJIRI_SHEET_URL.includes('?') ? '&' : '?';
-        const res = await fetch(HAJIRI_SHEET_URL + sep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (data && Array.isArray(data.workers)) {
-          _hajiriExtStatus = 'ok';
-          const nextJson = JSON.stringify(data.workers);
-          if (JSON.stringify(hajiriWorkersData) !== nextJson) {
-            hajiriWorkersData = data.workers;
-            try { window.localStorage.setItem(HAJIRI_EXT_CACHE_KEY, JSON.stringify({ workers: data.workers, fetchedAt: new Date().toISOString() })); } catch (_) {}
-            if (_hasAndheriHajiriBaseline) {
-              showAndheriOSNotification('Hajiri Attendance Updated', 'In-house karigar attendance/wage data synced.', 'andheri-hj-sync');
+      const hSep = HAJIRI_SHEET_URL.includes('?') ? '&' : '?';
+      const lSep = SITELEDGER_SHEET_URL.includes('?') ? '&' : '?';
+      let changed = false;
+      const jobs = [
+        fetch(HAJIRI_SHEET_URL + hSep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
+          .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function(data) {
+            if (data && Array.isArray(data.workers)) {
+              _hajiriExtStatus = 'ok';
+              const nextJson = JSON.stringify(data.workers);
+              if (JSON.stringify(hajiriWorkersData) !== nextJson) {
+                hajiriWorkersData = data.workers;
+                changed = true;
+                try { window.localStorage.setItem(HAJIRI_EXT_CACHE_KEY, JSON.stringify({ workers: data.workers, fetchedAt: new Date().toISOString() })); } catch (_) {}
+              }
+              _hasAndheriHajiriBaseline = true;
+            } else {
+              throw new Error('Invalid Hajiri payload');
             }
-            if (activeTab === 'summary') renderSummaryTab();
-            else if (activeTab === 'calendar') renderCalendarTab();
-          }
-          _hasAndheriHajiriBaseline = true;
-        } else {
-          throw new Error('Invalid Hajiri payload');
-        }
-      } catch (_) {
-        if (!hajiriWorkersData.length) {
-          _hajiriExtStatus = 'error';
-          if (activeTab === 'summary') renderSummaryTab();
-          else if (activeTab === 'calendar') renderCalendarTab();
-        }
+          })
+          .catch(function() {
+            if (!hajiriWorkersData.length) _hajiriExtStatus = 'error';
+          }),
+        fetch(SITELEDGER_SHEET_URL + lSep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
+          .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function(data) {
+            if (applyLedgerFilterSnapshot(data)) {
+              changed = true;
+              try {
+                window.localStorage.setItem(LEDGER_META_CACHE_KEY, JSON.stringify({
+                  sites: Array.isArray(data.sites) ? data.sites.map(function(s) { return { id: s.id, name: s.name }; }) : [],
+                  meta: ledgerSiteFilter
+                }));
+              } catch (_) {}
+            } else if (ledgerSiteFilter.status !== 'ok') {
+              ledgerSiteFilter.status = 'error';
+            }
+          })
+          .catch(function() {
+            if (ledgerSiteFilter.status !== 'ok') ledgerSiteFilter.status = 'error';
+          })
+      ];
+      await Promise.all(jobs);
+      if (changed || _hajiriExtStatus !== 'ok' || ledgerSiteFilter.status !== 'ok') {
+        if (activeTab === 'summary') renderSummaryTab();
+        else if (activeTab === 'calendar') renderCalendarTab();
       }
+    }
+
+    function isWorkerAssignedToAndheri(w) {
+      if (!w || w.isClosed) return false;
+      if (ledgerSiteFilter.status !== 'ok' || !ledgerSiteFilter.andheriSiteId) return false;
+      const andId = ledgerSiteFilter.andheriSiteId;
+      const wid = String(w.id || '');
+      if (ledgerSiteFilter.workerSites[wid] === andId) return true;
+      const wds = ledgerSiteFilter.workerDaySites || {};
+      const prefix = wid + ':';
+      for (const k of Object.keys(wds)) {
+        if (k.startsWith(prefix) && wds[k] === andId) return true;
+      }
+      return false;
+    }
+
+    function getWorkerDayEffectiveSite(w, ymd) {
+      const wid = String((w && w.id) || '');
+      const ov = (ledgerSiteFilter.workerDaySites && ledgerSiteFilter.workerDaySites[wid + ':' + ymd]) || '';
+      return ov || (ledgerSiteFilter.workerSites && ledgerSiteFilter.workerSites[wid]) || '';
+    }
+
+    function getAndheriAssignedHajiriWorkers() {
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) return [];
+      return hajiriWorkersData.filter(isWorkerAssignedToAndheri);
     }
 
     function getActiveAndheriHajiriWorkers() {
-      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) return [];
+      const assigned = getAndheriAssignedHajiriWorkers();
+      if (assigned.length === 0) return [];
       if (!Array.isArray(state.hajiriWorkerIds)) {
-        return hajiriWorkersData.filter(function(w) { return w && !w.isClosed; });
+        return assigned;
       }
       const sel = new Set(state.hajiriWorkerIds.map(String));
-      return hajiriWorkersData.filter(function(w) { return w && sel.has(String(w.id)); });
+      return assigned.filter(function(w) { return sel.has(String(w.id)); });
     }
 
     function toggleAndheriHajiriWorker(workerId) {
-      if (!Array.isArray(hajiriWorkersData)) return;
+      const assigned = getAndheriAssignedHajiriWorkers();
+      if (!assigned.length) return;
       const wid = String(workerId);
-      const allIds = hajiriWorkersData.filter(function(w) { return w && !w.isClosed; }).map(function(w) { return String(w.id); });
+      const allIds = assigned.map(function(w) { return String(w.id); });
       const curSet = Array.isArray(state.hajiriWorkerIds) ? new Set(state.hajiriWorkerIds.map(String)) : new Set(allIds);
       if (curSet.has(wid)) curSet.delete(wid);
       else curSet.add(wid);
@@ -1491,10 +1566,12 @@
 
     function computeHajiriCostForDate(ymd) {
       const workers = getActiveAndheriHajiriWorkers();
+      const andId = ledgerSiteFilter.andheriSiteId;
       let totalWage = 0;
       let totalBhada = 0;
       const rows = [];
       workers.forEach(function(w) {
+        if (andId && getWorkerDayEffectiveSite(w, ymd) !== andId) return;
         const st = w && w.attendance ? w.attendance[ymd] : null;
         const mult = (st && HAJIRI_MULT_MAP[st] !== undefined) ? HAJIRI_MULT_MAP[st] : 0;
         const rate = Number(w && w.rate) || 0;
@@ -1518,11 +1595,20 @@
 
     function computeHajiriTotalAndheriCost() {
       const workers = getActiveAndheriHajiriWorkers();
+      const andId = ledgerSiteFilter.andheriSiteId;
       let totalWage = 0, totalBhada = 0, totalExtras = 0, totalDays = 0;
       workers.forEach(function(w) {
         const rate = Number(w && w.rate) || 0;
         const att = (w && w.attendance && typeof w.attendance === 'object') ? w.attendance : {};
+        const monthSiteCounts = {};
         Object.keys(att).forEach(function(ymd) {
+          const eff = getWorkerDayEffectiveSite(w, ymd);
+          if (eff) {
+            const ymKey = ymd.slice(0, 7);
+            if (!monthSiteCounts[ymKey]) monthSiteCounts[ymKey] = {};
+            monthSiteCounts[ymKey][eff] = (monthSiteCounts[ymKey][eff] || 0) + 1;
+          }
+          if (andId && eff !== andId) return;
           const mult = HAJIRI_MULT_MAP[att[ymd]];
           if (mult > 0) {
             totalDays += mult;
@@ -1531,6 +1617,7 @@
         });
         const bhadaMap = (w && w.dailyBhada && typeof w.dailyBhada === 'object') ? w.dailyBhada : {};
         Object.keys(bhadaMap).forEach(function(ymd) {
+          if (andId && getWorkerDayEffectiveSite(w, ymd) !== andId) return;
           const b = Number(bhadaMap[ymd]) || 0;
           if (b > 0) totalBhada += b;
         });
@@ -1538,6 +1625,13 @@
         Object.keys(extras).forEach(function(ym) {
           const m = extras[ym];
           if (!m) return;
+          let exSite = (ledgerSiteFilter.workerSites && ledgerSiteFilter.workerSites[String(w.id || '')]) || '';
+          const counts = monthSiteCounts[ym];
+          if (counts) {
+            const best = Object.entries(counts).sort(function(a, b) { return b[1] - a[1]; })[0];
+            if (best && best[0]) exSite = best[0];
+          }
+          if (andId && exSite !== andId) return;
           totalExtras += (Number(m.lumpBhada) || 0) + (Number(m.trainPass) || 0) + (Number(m.extraAmt) || 0);
         });
       });
@@ -1547,19 +1641,33 @@
     function renderSummaryHajiriCost(statsObj) {
       const wrap = document.getElementById('sum-hajiri-cost-wrap');
       if (!wrap) return;
-      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
-        const msg = _hajiriExtStatus === 'offline'
-          ? 'Offline — Hajiri wage data unavailable until reconnected.'
-          : (_hajiriExtStatus === 'error'
-            ? 'Could not reach Hajiri Sheet — tap Retry to fetch.'
-            : 'Fetching karigar attendance &amp; bhada from Hajiri Card...');
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0 || ledgerSiteFilter.status !== 'ok') {
+        const msg = (_hajiriExtStatus === 'offline' || ledgerSiteFilter.status === 'offline')
+          ? 'Offline — connect to verify Andheri site assignments.'
+          : ((_hajiriExtStatus === 'error' || ledgerSiteFilter.status === 'error')
+            ? 'Could not load VishLedger assignments — tap Sync to retry.'
+            : 'Loading Andheri-assigned karigars from VishLedger...');
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-xs md:text-base font-black uppercase text-slate-500">👷 In-House Labor Cost (From Hajiri)</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">In-House Labor (Andheri)</h3>
               <p class="text-xs text-slate-400 mt-0.5">${msg}</p>
             </div>
-            <button onclick="fetchHajiriForAndheri()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold shrink-0">🔄 Retry Hajiri</button>
+            <button onclick="fetchHajiriForAndheri()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">Sync</button>
+          </div>
+        `;
+        return;
+      }
+
+      const assignedWorkers = getAndheriAssignedHajiriWorkers();
+      if (assignedWorkers.length === 0) {
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">In-House Labor (Andheri)</h3>
+              <p class="text-xs text-slate-400 mt-0.5">No active Hajiri karigars assigned to Andheri Doors in VishLedger.</p>
+            </div>
+            <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">Sync</button>
           </div>
         `;
         return;
@@ -1574,7 +1682,7 @@
 
       wrap.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">In-House Labor (Hajiri)</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">In-House Labor (Andheri Assigned)</h3>
           <div class="flex items-center gap-1.5">
             ${activeSet ? `<button onclick="resetAndheriHajiriWorkers()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">All</button>` : ''}
             <button onclick="fetchHajiriForAndheri()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold">Sync</button>
@@ -1582,15 +1690,14 @@
         </div>
 
         <div class="flex flex-wrap gap-1.5">
-          ${hajiriWorkersData.map(function(w) {
+          ${assignedWorkers.map(function(w) {
             const wid = String(w.id);
-            const on = activeSet ? activeSet.has(wid) : !w.isClosed;
+            const on = activeSet ? activeSet.has(wid) : true;
             const name = String((w && (w.nameEn || w.name || w.nameHi)) || 'Worker');
-            const closedBadge = w.isClosed ? ' [Closed]' : '';
             return `
               <button type="button" onclick="toggleAndheriHajiriWorker(${escAttrJson(wid)})" class="px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
                 on ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
-              }">${on ? '✓ ' : ''}${escapeHtml(name + closedBadge)} (₹${Number(w.rate) || 0})</button>
+              }">${on ? '✓ ' : ''}${escapeHtml(name)} (₹${Number(w.rate) || 0})</button>
             `;
           }).join('')}
         </div>
@@ -1623,16 +1730,16 @@
     function renderCalendarHajiriDay(ymd) {
       const wrap = document.getElementById('cal-day-hajiri');
       if (!wrap) return;
-      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0) {
-        const msg = _hajiriExtStatus === 'offline'
-          ? 'Offline — Hajiri attendance unavailable.'
-          : (_hajiriExtStatus === 'error' ? 'Hajiri attendance failed to load.' : 'Hajiri attendance loading...');
+      if (!Array.isArray(hajiriWorkersData) || hajiriWorkersData.length === 0 || ledgerSiteFilter.status !== 'ok') {
+        const msg = (_hajiriExtStatus === 'offline' || ledgerSiteFilter.status === 'offline')
+          ? 'Offline — Hajiri assignments unavailable.'
+          : ((_hajiriExtStatus === 'error' || ledgerSiteFilter.status === 'error') ? 'Could not load VishLedger assignments.' : 'Loading Andheri Hajiri assignments...');
         wrap.innerHTML = `<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">${msg}</div>`;
         return;
       }
       const info = computeHajiriCostForDate(ymd);
       if (info.rows.length === 0) {
-        wrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">No selected Hajiri attendance recorded on this date.</div>';
+        wrap.innerHTML = '<div class="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">No Andheri-assigned Hajiri attendance recorded on this date.</div>';
         return;
       }
       wrap.innerHTML = `
