@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-build" content="2026-12-10-05" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="app-build" content="2026-12-15-01" />
+  <meta name="theme-color" content="#0F2F24" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Andheri Doors" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VishDoors" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <title>Andheri Site (Doors) — 3D & 2D Building Door Tracker</title>
+  <title>VishDoors — Vish Contractors</title>
 
   <!-- Start Google Sheets fetch immediately in parallel before heavy CDN scripts load -->
   <script>
@@ -46,6 +46,27 @@
     .hidden { display: none; }
     :root {
       --app-vh: 100vh;
+      --bg-canvas: #F3F6F3;
+      --bg-glass: rgba(255, 255, 255, 0.90);
+      --bg-glass-strong: rgba(255, 255, 255, 0.96);
+      --bg-subtle: #E7EFE9;
+      --emerald-deep: #0F2F24;
+      --emerald-mid: #174435;
+      --emerald-rich: #157347;
+      --gold-brass: #C5A059;
+      --gold-bright: #D4AF37;
+      --gold-dark: #8F6D24;
+      --gold-tint: #FBF6EA;
+      --gold-border: #E5D1A0;
+      --text-primary: #10241D;
+      --text-secondary: #4D665C;
+      --border-sage: #D4E2D8;
+      --border-strong: #B9CEBF;
+      --shadow-sm: 0 4px 12px rgba(13, 59, 46, 0.06), 0 1px 3px rgba(13, 59, 46, 0.04);
+      --shadow-md: 0 12px 28px rgba(13, 59, 46, 0.10), 0 3px 8px rgba(13, 59, 46, 0.05);
+      --header-h: 64px;
+      --bottom-nav-h: 64px;
+      --noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
     }
     * {
       box-sizing: border-box;
@@ -57,9 +78,16 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f6fa;
-      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+      background-color: var(--bg-canvas);
+      background-image:
+        var(--noise-svg),
+        radial-gradient(circle at 8% 0%, rgba(197, 154, 66, 0.13) 0%, transparent 42%),
+        radial-gradient(circle at 92% 12%, rgba(20, 122, 75, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(13, 59, 46, 0.06) 0%, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
       overscroll-behavior: none;
     }
     #app-viewport-shell {
@@ -74,8 +102,134 @@
       overflow: hidden;
     }
     h1, h2, h3, .brand-font {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
+
+    /* VishLedger Signature Header, Hero, Cards & Mobile Bottom Bar */
+    .top-nav {
+      flex-shrink: 0;
+      z-index: 35;
+      min-height: calc(var(--header-h) + env(safe-area-inset-top));
+      background:
+        var(--noise-svg),
+        linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-mid) 100%);
+      border-bottom: 1px solid rgba(197, 154, 66, 0.35);
+      box-shadow: 0 4px 18px rgba(13, 59, 46, 0.18);
+      padding-top: env(safe-area-inset-top);
+      color: #F7FAF8;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #D9B45B 0%, #9B7423 100%);
+      color: #0D3B2E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+    .hdr-pill-btn {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(197, 154, 66, 0.38);
+      color: #FBF6EA;
+    }
+    .hdr-pill-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .hdr-gold-btn {
+      background: linear-gradient(135deg, #D2A84D 0%, #B0842A 100%);
+      color: #0B2E24;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+    .vish-hero-panel {
+      background:
+        var(--noise-svg),
+        radial-gradient(circle at 90% 10%, rgba(212, 175, 55, 0.18) 0%, transparent 45%),
+        linear-gradient(140deg, var(--emerald-deep) 0%, var(--emerald-mid) 60%, #1E5341 100%);
+      color: #FFFFFF;
+      border-radius: 22px;
+      border: 1px solid rgba(197, 154, 66, 0.35);
+      box-shadow: 0 24px 48px rgba(13, 59, 46, 0.18);
+    }
+    .vish-card {
+      background: var(--bg-glass) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-color: var(--border-sage) !important;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-vish-gold {
+      background: linear-gradient(135deg, #D2A84D 0%, #B0842A 100%);
+      color: #0B2E24;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+    .btn-vish-gold:hover { filter: brightness(1.06); }
+    .btn-vish-emerald {
+      background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-mid) 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(197, 154, 66, 0.35);
+    }
+    .btn-vish-emerald:hover { filter: brightness(1.08); }
+    .mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      min-height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+      background: rgba(13, 59, 46, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(197, 154, 66, 0.35);
+      z-index: 45;
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+    .mobile-tab {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #A6C4B6;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      transition: all 0.16s ease;
+    }
+    .mobile-tab.active {
+      color: #F5D58E;
+      font-weight: 700;
+    }
+    .mobile-tab svg { width: 19px; height: 19px; flex-shrink: 0; }
+
+    /* Harmonize all secondary panels, badges & primary controls with VishLedger Emerald & Sage */
+    body .bg-white.rounded-2xl {
+      background-color: var(--bg-glass) !important;
+      border-color: var(--border-sage) !important;
+      box-shadow: var(--shadow-sm);
+    }
+    body .bg-indigo-600 {
+      background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-mid) 100%) !important;
+      border-color: rgba(197, 154, 66, 0.35) !important;
+    }
+    body .hover\:bg-indigo-700:hover { filter: brightness(1.08); }
+    body .text-indigo-600,
+    body .text-indigo-700,
+    body .text-indigo-900,
+    body .text-indigo-950 { color: #0F2F24 !important; }
+    body .bg-indigo-50,
+    body .bg-indigo-50\/80,
+    body .bg-indigo-50\/70,
+    body .bg-indigo-50\/40 { background-color: #E7F5EE !important; }
+    body .border-indigo-200,
+    body .border-indigo-200\/80,
+    body .border-indigo-200\/70 { border-color: #B2DEC7 !important; }
+    body .border-slate-200 { border-color: #D4E2D8 !important; }
 
     /* Hide scrollbars cleanly */
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -84,8 +238,8 @@
     /* Custom subtle scrollbar for desktop */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar-thumb { background: #B9CEBF; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #768E84; }
 
     /* 3D Canvas Containers */
     #walk-3d-canvas-wrap,
@@ -96,7 +250,7 @@
       overflow: hidden;
       border-radius: 1rem;
       touch-action: none;
-      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e9eef6 100%);
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e7efe9 100%);
     }
     #walk-3d-canvas-wrap canvas,
     #tower-3d-canvas-wrap canvas {
@@ -140,47 +294,51 @@
     details > summary::-webkit-details-marker { display: none; }
   </style>
 </head>
-<body class="bg-[#f4f6fa] text-slate-900">
+<body class="text-[#10241D]">
 
 <div id="app-viewport-shell">
-  <!-- ==================== STICKY APP HEADER (shrink-0) ==================== -->
-  <header class="shrink-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90" style="padding-top: env(safe-area-inset-top);">
-    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 min-h-[56px] md:min-h-[64px] py-1.5 flex items-center justify-between gap-2">
+  <!-- ==================== STICKY APP HEADER (VishLedger Forest Emerald & Gold) ==================== -->
+  <header class="top-nav">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 min-h-[60px] md:min-h-[66px] py-1.5 flex items-center justify-between gap-2">
       <!-- Brand + Live Overall Progress -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M9 9h2m-2 4h2m4-4h2a2 2 0 012 2v10" />
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('summary')">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17"></path>
+            <path d="M15 9h3a1 1 0 0 1 1 1v11"></path>
+            <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-slate-900 truncate">Andheri Site <span class="text-indigo-600">(Doors)</span></h1>
-            <span id="hdr-floor-pill" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] md:text-xs font-extrabold">F1</span>
+            <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight text-white truncate leading-tight">VishDoors</h1>
+            <span id="hdr-floor-pill" class="px-2 py-0.5 rounded-full bg-[#C5A059]/25 border border-[#C5A059]/45 text-[#FBF6EA] text-[10px] md:text-xs font-extrabold shrink-0">F1</span>
           </div>
-          <p id="hdr-progress-text" class="text-[11px] md:text-xs font-semibold text-slate-500 truncate">0 / 660 Doors Done</p>
+          <p class="text-[11px] md:text-xs font-medium text-[#C7DCD1] truncate leading-tight mt-0.5">
+            <span>by Vish Contractors</span> &bull; <span id="hdr-progress-text" class="text-[#F5D58E] font-bold">0 / 652 Doors Done</span>
+          </p>
         </div>
       </div>
 
       <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-        <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all">📊 Dashboard</button>
-        <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all">🚪 Floor Plan</button>
-        <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all">🏢 22 Floors</button>
-        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all">📅 Calendar</button>
-        <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all">👷 Workers</button>
+      <nav class="hidden md:flex items-center gap-1.5">
+        <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Dashboard</button>
+        <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Floor Plan</button>
+        <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">22 Floors</button>
+        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Calendar</button>
+        <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition-all">Workers</button>
       </nav>
 
-      <!-- Right Header Actions: Install App + Settings Button -->
+      <!-- Right Header Actions: Install App + Alerts + Backups -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="install-app-btn" onclick="installAndheriApp()" class="hidden px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-extrabold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 shrink-0" title="Install App">
+        <button type="button" id="install-app-btn" onclick="installAndheriApp()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-full hdr-gold-btn text-xs md:text-sm font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="Install App">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           <span>Install</span>
         </button>
-        <button type="button" id="andheri-alerts-btn" onclick="enableAndheriAlerts()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs md:text-sm font-extrabold flex items-center gap-1 transition-all active:scale-95 shrink-0" title="Enable Notifications">
+        <button type="button" id="andheri-alerts-btn" onclick="enableAndheriAlerts()" class="hdr-pill-btn px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all active:scale-95 shrink-0" title="Enable Notifications">
           <span>🔔</span><span class="hidden sm:inline" id="andheri-alerts-lbl">Alerts</span>
         </button>
-        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs md:text-sm font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="DB Backups & Sync">
+        <button onclick="openSettingsModal()" class="hdr-pill-btn px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shrink-0" title="DB Backups & Sync">
           <span>🛡️</span><span class="hidden sm:inline">Backups</span>
         </button>
       </div>
@@ -188,7 +346,7 @@
   </header>
 
   <!-- ==================== SCROLLABLE MIDDLE CONTENT (flex-1 min-h-0) ==================== -->
-  <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-44 md:pb-6 w-full">
+  <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-24 md:pb-6 w-full">
     <div class="max-w-[1680px] w-full mx-auto px-2.5 sm:px-6 lg:px-10 py-2.5 md:py-4">
 
       <!-- ================================================================ -->
@@ -416,85 +574,85 @@
       <!-- TAB HOME: EXECUTIVE DASHBOARD (PROGRESS, SNAGS & LABOR)           -->
       <!-- ================================================================ -->
       <section id="tab-summary" class="tab-section space-y-3 md:space-y-5 md:min-h-[calc(100vh-110px)]">
-        <!-- Hero Dashboard Panel -->
-        <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white p-4 sm:p-6 shadow-lg border border-slate-800/80 space-y-4">
+        <!-- Hero Dashboard Panel (VishLedger Emerald & Brushed Gold) -->
+        <div class="vish-hero-panel p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="text-base sm:text-lg font-black tracking-tight">Andheri Doors</h2>
-                <span id="kpi-jodi" class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-[10px] font-extrabold">8 Jodi</span>
+                <h2 class="text-base sm:text-xl font-bold tracking-tight text-white">Andheri Site</h2>
+                <span id="kpi-jodi" class="px-2.5 py-0.5 rounded-full bg-[#C5A059]/25 border border-[#C5A059]/45 text-[#F5D58E] text-[10px] font-extrabold">8 Jodi</span>
               </div>
-              <p class="text-xs text-slate-300 mt-0.5"><span id="kpi-total">652</span> Doors &bull; F1–22</p>
+              <p class="text-xs text-[#C7DCD1] mt-0.5"><span id="kpi-total">652</span> Doors &bull; Floors 1–22</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <!-- Minimized Floor Filter Dropdown -->
               <div id="sum-filter-dropdown-wrap" class="relative inline-block">
-                <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center gap-2 text-xs font-extrabold text-white active:scale-95">
+                <button onclick="toggleSumFilterDropdown(event)" class="px-3 py-2 rounded-xl bg-white/12 hover:bg-white/18 border border-[#C5A059]/35 flex items-center gap-2 text-xs font-extrabold text-white active:scale-95">
                   <span>Scope:</span>
-                  <span id="sum-filter-label" class="text-amber-300 font-black">All 22 Floors</span>
-                  <span id="sum-filter-arrow" class="text-slate-300 transition-transform">▾</span>
+                  <span id="sum-filter-label" class="text-[#F5D58E] font-black">All 22 Floors</span>
+                  <span id="sum-filter-arrow" class="text-[#C7DCD1] transition-transform">▾</span>
                 </button>
 
-                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
+                <div id="sum-filter-panel" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[360px] bg-white text-[#10241D] rounded-2xl border border-[#D4E2D8] shadow-2xl p-4 z-30 space-y-3 animate-fade-in">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-slate-900">Quick Floor Presets</span>
-                    <span id="sum-filter-count-hint" class="text-[11px] font-bold text-slate-400">22 of 22 floors active</span>
+                    <span class="text-xs font-black text-[#10241D]">Quick Floor Presets</span>
+                    <span id="sum-filter-count-hint" class="text-[11px] font-bold text-[#768E84]">22 of 22 floors active</span>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">All (1–22)</button>
-                    <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">1–10</button>
-                    <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">10+ (10–22)</button>
-                    <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">16+ (16–22)</button>
-                    <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">1–7</button>
-                    <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">8–15</button>
+                    <button onclick="setSumFilter('all')" class="px-2.5 py-1.5 rounded-lg bg-[#E7F5EE] hover:bg-[#D4ECDF] text-[#0F2F24] text-xs font-extrabold">All (1–22)</button>
+                    <button onclick="setSumFilter('1-10')" class="px-2.5 py-1.5 rounded-lg bg-[#F3F6F3] hover:bg-[#E7EFE9] text-[#4D665C] text-xs font-extrabold">1–10</button>
+                    <button onclick="setSumFilter('10-22')" class="px-2.5 py-1.5 rounded-lg bg-[#F3F6F3] hover:bg-[#E7EFE9] text-[#4D665C] text-xs font-extrabold">10+ (10–22)</button>
+                    <button onclick="setSumFilter('16-22')" class="px-2.5 py-1.5 rounded-lg bg-[#F3F6F3] hover:bg-[#E7EFE9] text-[#4D665C] text-xs font-extrabold">16+ (16–22)</button>
+                    <button onclick="setSumFilter('1-7')" class="px-2.5 py-1.5 rounded-lg bg-[#F3F6F3] hover:bg-[#E7EFE9] text-[#4D665C] text-xs font-extrabold">1–7</button>
+                    <button onclick="setSumFilter('8-15')" class="px-2.5 py-1.5 rounded-lg bg-[#F3F6F3] hover:bg-[#E7EFE9] text-[#4D665C] text-xs font-extrabold">8–15</button>
                     <button onclick="setSumFilter('clear')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold">Clear</button>
                   </div>
-                  <div class="border-t border-slate-100 pt-2.5">
-                    <div class="text-[11px] font-extrabold text-slate-500 mb-2">Individual Floors</div>
+                  <div class="border-t border-[#D4E2D8] pt-2.5">
+                    <div class="text-[11px] font-extrabold text-[#4D665C] mb-2">Individual Floors</div>
                     <div id="sum-floor-pills" class="grid grid-cols-6 gap-1.5"></div>
                   </div>
                   <div class="flex justify-end pt-1">
-                    <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Done</button>
+                    <button onclick="closeSumFilterDropdown()" class="px-4 py-1.5 rounded-xl btn-vish-emerald text-xs font-extrabold">Done</button>
                   </div>
                 </div>
               </div>
-              <button onclick="switchTab('walk')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-xs active:scale-95">🚪 Floor Plan →</button>
-              <button onclick="switchTab('floors')" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold active:scale-95">🏢 22 Floors</button>
+              <button onclick="switchTab('walk')" class="px-3.5 py-2 rounded-xl btn-vish-gold text-xs font-extrabold active:scale-95">🚪 Floor Plan →</button>
+              <button onclick="switchTab('floors')" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-[#C5A059]/35 text-white text-xs font-extrabold active:scale-95">🏢 22 Floors</button>
             </div>
           </div>
 
           <!-- 4 Translucent Hero KPI Boxes -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3.5">
-            <div class="rounded-2xl bg-white/8 border border-white/12 p-3.5 md:p-4">
-              <div class="text-[10px] md:text-xs font-extrabold uppercase tracking-wider text-slate-300">Doors Fixed</div>
-              <div id="kpi-done" class="text-xl sm:text-2xl md:text-3xl font-black text-emerald-300 mt-1">0</div>
-              <div id="kpi-pct" class="text-[11px] md:text-xs font-bold text-slate-300 mt-0.5">0% Done</div>
+            <div class="rounded-xl bg-white/8 border border-white/12 p-3.5 md:p-4">
+              <div class="text-[10px] md:text-xs font-bold uppercase tracking-wider text-[#B6CFC2]">Doors Fixed</div>
+              <div id="kpi-done" class="text-xl sm:text-2xl md:text-3xl font-bold text-[#7DE0AD] mt-1">0</div>
+              <div id="kpi-pct" class="text-[11px] md:text-xs font-semibold text-[#C7DCD1] mt-0.5">0% Done</div>
             </div>
-            <div class="rounded-2xl bg-white/8 border border-white/12 p-3.5 md:p-4">
-              <div class="text-[10px] md:text-xs font-extrabold uppercase tracking-wider text-slate-300">Remaining Doors</div>
-              <div id="kpi-rem" class="text-xl sm:text-2xl md:text-3xl font-black text-amber-300 mt-1">652</div>
-              <div class="text-[11px] md:text-xs font-bold text-slate-300 mt-0.5">Pending doors</div>
+            <div class="rounded-xl bg-white/8 border border-white/12 p-3.5 md:p-4">
+              <div class="text-[10px] md:text-xs font-bold uppercase tracking-wider text-[#B6CFC2]">Remaining Doors</div>
+              <div id="kpi-rem" class="text-xl sm:text-2xl md:text-3xl font-bold text-[#F5D58E] mt-1">652</div>
+              <div class="text-[11px] md:text-xs font-semibold text-[#C7DCD1] mt-0.5">Pending doors</div>
             </div>
-            <div class="rounded-2xl bg-white/8 border border-white/12 p-3.5 md:p-4">
-              <div class="text-[10px] md:text-xs font-extrabold uppercase tracking-wider text-slate-300">Door Frames</div>
-              <div id="kpi-frames" class="text-xl sm:text-2xl md:text-3xl font-black text-white mt-1">652 / 652</div>
-              <div id="kpi-frames-sub" class="text-[11px] md:text-xs font-bold text-slate-300 mt-0.5">Chaukhat status</div>
+            <div class="rounded-xl bg-white/8 border border-white/12 p-3.5 md:p-4">
+              <div class="text-[10px] md:text-xs font-bold uppercase tracking-wider text-[#B6CFC2]">Door Frames</div>
+              <div id="kpi-frames" class="text-xl sm:text-2xl md:text-3xl font-bold text-white mt-1">652 / 652</div>
+              <div id="kpi-frames-sub" class="text-[11px] md:text-xs font-semibold text-[#C7DCD1] mt-0.5">Chaukhat status</div>
             </div>
-            <div class="rounded-2xl bg-white/8 border border-white/12 p-3.5 md:p-4">
-              <div class="text-[10px] md:text-xs font-extrabold uppercase tracking-wider text-slate-300">Subcontractors Due</div>
-              <div id="kpi-sub-due" class="text-xl sm:text-2xl md:text-3xl font-black text-rose-300 mt-1">₹0</div>
-              <div id="kpi-sub-meta" class="text-[11px] md:text-xs font-bold text-slate-300 mt-0.5">Earned − Paid</div>
+            <div class="rounded-xl bg-white/8 border border-white/12 p-3.5 md:p-4">
+              <div class="text-[10px] md:text-xs font-bold uppercase tracking-wider text-[#B6CFC2]">Subcontractors Due</div>
+              <div id="kpi-sub-due" class="text-xl sm:text-2xl md:text-3xl font-bold text-[#F8ABA3] mt-1">₹0</div>
+              <div id="kpi-sub-meta" class="text-[11px] md:text-xs font-semibold text-[#C7DCD1] mt-0.5">Earned − Paid</div>
             </div>
           </div>
 
           <!-- Overall Completion Bar -->
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-200">
+            <div class="flex items-center justify-between text-xs font-bold text-[#D7EAE0]">
               <span>Building Progress</span>
               <span id="dash-bar-pct">0%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
-              <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all" style="width:0%"></div>
+              <div id="dash-bar-fill" class="h-full rounded-full bg-gradient-to-r from-[#157347] via-[#7DE0AD] to-[#D4AF37] transition-all" style="width:0%"></div>
             </div>
           </div>
         </div>
@@ -504,25 +662,25 @@
 
         <!-- Door Type Breakdown + Subcontractor Summary -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5">
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-4">
-            <h3 class="text-xs md:text-base font-black uppercase text-slate-500">By Door Type</h3>
+          <div class="lg:col-span-5 vish-card rounded-2xl border p-4 md:p-6 space-y-4">
+            <h3 class="text-xs md:text-base font-black uppercase text-[#4D665C]">By Door Type</h3>
             <div id="sum-type-bars" class="space-y-4"></div>
           </div>
 
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-4">
+          <div class="lg:col-span-7 vish-card rounded-2xl border p-4 md:p-6 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs md:text-base font-black uppercase text-slate-500">Doors &amp; Earnings by Subcontractor</h3>
-              <button onclick="switchTab('workers')" class="text-xs md:text-sm font-extrabold text-indigo-600 hover:underline">Manage Workers →</button>
+              <h3 class="text-xs md:text-base font-black uppercase text-[#4D665C]">Doors &amp; Earnings by Subcontractor</h3>
+              <button onclick="switchTab('workers')" class="text-xs md:text-sm font-extrabold text-[#157347] hover:underline">Manage Workers →</button>
             </div>
             <div id="sum-worker-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
           </div>
         </div>
 
         <!-- Pending Snags Filter View (Flat Tags & Remarks) -->
-        <div id="sum-snags-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-3"></div>
+        <div id="sum-snags-wrap" class="vish-card rounded-2xl border p-4 md:p-6 space-y-3"></div>
 
         <!-- Hajiri In-House Wage Cost Comparison -->
-        <div id="sum-hajiri-cost-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-6 shadow-xs space-y-3"></div>
+        <div id="sum-hajiri-cost-wrap" class="vish-card rounded-2xl border p-4 md:p-6 space-y-3"></div>
       </section>
 
       <!-- ================================================================ -->
@@ -626,25 +784,28 @@
     </div>
   </main>
 
-  <!-- ==================== MOBILE FLOATING BUBBLE ISLAND ==================== -->
-  <nav id="mobile-floating-nav" class="md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[96vw]" style="bottom: calc(96px + env(safe-area-inset-bottom));">
-    <div class="bg-white/95 backdrop-blur-lg border border-slate-200/90 shadow-xl shadow-slate-900/15 rounded-full p-1 flex items-center gap-0.5">
-      <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
-        <span class="text-sm leading-none">📊</span><span>Home</span>
-      </button>
-      <button onclick="switchTab('walk')" data-nav="walk" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
-        <span class="text-sm leading-none">🚪</span><span>Floor</span>
-      </button>
-      <button onclick="switchTab('floors')" data-nav="floors" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
-        <span class="text-sm leading-none">🏢</span><span>22F</span>
-      </button>
-      <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
-        <span class="text-sm leading-none">📅</span><span>Ledger</span>
-      </button>
-      <button onclick="switchTab('workers')" data-nav="workers" class="nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold transition-all">
-        <span class="text-sm leading-none">👷</span><span>Pay</span>
-      </button>
-    </div>
+  <!-- ==================== MOBILE BOTTOM BAR (VishLedger Style) ==================== -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav md:hidden">
+    <button onclick="switchTab('summary')" data-nav="summary" class="mobile-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      <span>Dashboard</span>
+    </button>
+    <button onclick="switchTab('walk')" data-nav="walk" class="mobile-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M3 21h18M12 12h.01"></path></svg>
+      <span>Floor Plan</span>
+    </button>
+    <button onclick="switchTab('floors')" data-nav="floors" class="mobile-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16M10 8h4M10 12h4M10 16h4"></path></svg>
+      <span>22 Floors</span>
+    </button>
+    <button onclick="switchTab('calendar')" data-nav="calendar" class="mobile-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      <span>Calendar</span>
+    </button>
+    <button onclick="switchTab('workers')" data-nav="workers" class="mobile-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      <span>Workers</span>
+    </button>
   </nav>
 </div>
 
@@ -1129,7 +1290,7 @@
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-box" class="fixed bottom-44 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] text-center bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast-box" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] text-center bg-[#0F2F24]/95 border border-[#C5A059]/45 text-[#FBF6EA] px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
@@ -1251,7 +1412,7 @@
       }
       if (nextPerm === 'granted') {
         await syncAndheriNotifMetaToSw();
-        await showAndheriOSNotification('Andheri Site Alerts Active', 'You will receive door progress & payment updates.', 'andheri-alerts-test');
+        await showAndheriOSNotification('VishDoors Alerts Active', 'You will receive door progress & payment updates.', 'andheri-alerts-test');
         showToast('Andheri notifications enabled!');
       } else {
         showToast(nextPerm === 'denied' ? 'Notifications blocked in browser settings' : 'Notification prompt dismissed');
@@ -1808,7 +1969,7 @@
           }
 
           if (_hasAndheriBaseline && silent && incomingDone !== currentDone) {
-            showAndheriOSNotification('Andheri Doors Updated', `${incomingDone} doors complete.`, 'andheri-doors-sync');
+            showAndheriOSNotification('VishDoors Updated', `${incomingDone} doors complete.`, 'andheri-doors-sync');
           }
           _hasAndheriBaseline = true;
           _lastAndheriSnap = nextSnap;
@@ -2655,17 +2816,15 @@
       const activeSec = document.getElementById('tab-' + tab);
       if (activeSec) activeSec.classList.remove('hidden');
 
-      document.querySelectorAll('.nav-btn').forEach(function(btn) {
+      document.querySelectorAll('nav [data-nav]').forEach(function(btn) {
         const isMatch = btn.dataset.nav === tab;
-        const isMobileFloating = Boolean(btn.closest('#mobile-floating-nav'));
-        if (isMatch) {
-          btn.className = isMobileFloating
-            ? 'nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition-all'
-            : 'nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold bg-white text-indigo-600 shadow-xs transition-all';
+        const isMobileBar = Boolean(btn.closest('#mobile-bottom-nav'));
+        if (isMobileBar) {
+          btn.className = isMatch ? 'mobile-tab active' : 'mobile-tab';
         } else {
-          btn.className = isMobileFloating
-            ? 'nav-btn px-2.5 py-2 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition-all'
-            : 'nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all';
+          btn.className = isMatch
+            ? 'nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-semibold bg-[#C5A059]/20 text-[#FBF6EA] border border-[#C5A059]/45 transition-all'
+            : 'nav-btn px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-medium text-[#CBE0D5] hover:bg-white/10 hover:text-white transition-all';
         }
       });
 
@@ -2761,8 +2920,8 @@
       walkMode = mode;
       const btn2d = document.getElementById('mode-btn-2d');
       const btnCut = document.getElementById('mode-btn-cutaway');
-      const activeCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition-all';
-      const idleCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all';
+      const activeCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold btn-vish-emerald shadow-xs transition-all';
+      const idleCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#4D665C] hover:text-[#10241D] transition-all';
 
       btn2d.className = mode === '2d' ? activeCls : idleCls;
       btnCut.className = mode === 'cutaway' ? activeCls : idleCls;
@@ -6615,7 +6774,7 @@
       const vh = vv ? vv.height : window.innerHeight;
       document.documentElement.style.setProperty('--app-vh', vh + 'px');
 
-      const nav = document.getElementById('mobile-floating-nav');
+      const nav = document.getElementById('mobile-bottom-nav');
       if (nav) {
         const keyboardOpen = Boolean(vv && window.innerHeight - (vv.offsetTop + vv.height) > 120);
         nav.style.display = keyboardOpen ? 'none' : '';

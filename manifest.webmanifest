@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "Andheri Site (Doors) — Building Door Tracker",
-  "short_name": "Andheri Doors",
-  "description": "3D & 2D Building Door Tracker, Subcontractor Ledger & Calendar for Andheri Site",
+  "name": "VishDoors — Andheri Site Tracker",
+  "short_name": "VishDoors",
+  "description": "3D & 2D Building Door Tracker, Subcontractor Ledger & Calendar by Vish Contractors",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fa",
-  "theme_color": "#4f46e5",
+  "background_color": "#F3F6F3",
+  "theme_color": "#0F2F24",
   "icons": [
     {
       "src": "./icons/icon-192.png",
